@@ -11,6 +11,7 @@ import io.dropwizard.setup.Environment
 import io.dropwizard.views.ViewBundle
 import java.io.File
 import java.nio.file.Files
+import java.nio.file.Path
 import java.util.EnumSet
 import javabot.Javabot
 import javabot.JavabotConfig
@@ -94,13 +95,13 @@ class JavabotApplication @Inject constructor(var injector: Injector) :
             chain: FilterChain,
         ) {
             request as HttpServletRequest
-            var filePath = request.requestURI.split("/").drop(2).joinToString("/")
-            if (!filePath.startsWith("/")) {
-                filePath = "/" + filePath
-            }
-            val path = File("javadoc$filePath").toPath()
+            val root = Path.of("javadoc")
+            val path =
+                File("javadoc", request.requestURI.split("/").drop(2).joinToString("/"))
+                    .toPath()
+                    .normalize()
 
-            if (Files.exists(path)) {
+            if (path.startsWith(root) && Files.isRegularFile(path)) {
                 response.outputStream.use { stream ->
                     Files.copy(path, stream)
                     stream.flush()

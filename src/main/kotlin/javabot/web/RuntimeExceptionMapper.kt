@@ -9,7 +9,7 @@ import javax.ws.rs.core.Response
 import javax.ws.rs.core.Response.Status.FORBIDDEN
 import javax.ws.rs.core.Response.Status.INTERNAL_SERVER_ERROR
 import javax.ws.rs.core.Response.Status.NOT_FOUND
-import javax.ws.rs.core.Response.Status.TEMPORARY_REDIRECT
+import javax.ws.rs.core.Response.Status.SEE_OTHER
 import javax.ws.rs.core.Response.Status.UNAUTHORIZED
 import javax.ws.rs.ext.ExceptionMapper
 import javax.ws.rs.ext.Provider
@@ -45,16 +45,14 @@ class RuntimeExceptionMapper(val configuration: JavabotConfiguration) :
         val status = webAppException.response.status
         if (status == UNAUTHORIZED.statusCode) {
             try {
-                return Response.status(TEMPORARY_REDIRECT).location(URI("/auth/login")).build()
+                return Response.status(SEE_OTHER).location(URI("/auth/login")).build()
             } catch (e: URISyntaxException) {
                 return Response.status(INTERNAL_SERVER_ERROR)
                     .entity(PublicErrorResource.view500())
                     .build()
             }
         } else if (status == FORBIDDEN.statusCode) {
-            return Response.status(INTERNAL_SERVER_ERROR)
-                .entity(PublicErrorResource.view403())
-                .build()
+            return Response.status(FORBIDDEN).entity(PublicErrorResource.view403()).build()
         } else if (status == NOT_FOUND.statusCode) {
             return Response.status(INTERNAL_SERVER_ERROR)
                 .entity(PublicErrorResource.view404())

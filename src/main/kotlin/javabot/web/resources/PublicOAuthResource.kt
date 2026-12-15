@@ -2,7 +2,6 @@ package javabot.web.resources
 
 import com.antwerkz.sofia.Sofia
 import com.codahale.metrics.annotation.Timed
-import com.google.common.base.Optional
 import java.net.URI
 import java.net.URISyntaxException
 import java.util.UUID
@@ -20,8 +19,8 @@ import javax.ws.rs.Path
 import javax.ws.rs.Produces
 import javax.ws.rs.WebApplicationException
 import javax.ws.rs.core.Context
+import javax.ws.rs.core.HttpHeaders
 import javax.ws.rs.core.MediaType
-import javax.ws.rs.core.NewCookie
 import javax.ws.rs.core.Response
 import javax.ws.rs.core.Response.Status.BAD_REQUEST
 import javax.ws.rs.core.Response.Status.UNAUTHORIZED
@@ -98,7 +97,7 @@ class PublicOAuthResource @Inject constructor(var adminDao: AdminDao) {
             }
 
             return Response.temporaryRedirect(URI("/"))
-                .cookie(replaceSessionTokenCookie(Optional.of(tempUser)))
+                .header(HttpHeaders.SET_COOKIE, sessionCookie(tempUser))
                 .build()
         } catch (e: Exception) {
             e.printStackTrace()
@@ -124,33 +123,10 @@ class PublicOAuthResource @Inject constructor(var adminDao: AdminDao) {
         return null
     }
 
-    protected fun replaceSessionTokenCookie(user: Optional<User>): NewCookie {
-        if (user.isPresent) {
-            val value = user.get().sessionToken.toString()
-            log.debug("Replacing session token with {}", value)
-            return NewCookie(
-                JavabotConfiguration.SESSION_TOKEN_NAME,
-                value,
-                "/",
-                null,
-                null,
-                86400 * 30,
-                false,
-            )
-        } else {
-            // Remove the session token cookie
-            log.debug("Removing session token")
-            return NewCookie(
-                JavabotConfiguration.SESSION_TOKEN_NAME,
-                null,
-                null,
-                null,
-                null,
-                0,
-                false,
-            )
-        }
-    }
+    /** SameSite stops other sites from submitting admin forms with this session (CSRF). */
+    internal fun sessionCookie(user: User): String =
+        "${JavabotConfiguration.SESSION_TOKEN_NAME}=${user.sessionToken};Path=/;" +
+            "Max-Age=${86400 * 30};HttpOnly;SameSite=Lax"
 
     companion object {
 
