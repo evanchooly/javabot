@@ -126,6 +126,9 @@ class BotResourceTest : BaseTest() {
         try {
             val response = get("/javadoc/${file.name}")
             assertEquals("some javadoc", response.body())
+            val policy = response.headers().firstValue("Content-Security-Policy").get()
+            assertTrue(policy.startsWith("sandbox"), policy)
+            assertFalse(policy.contains("allow-same-origin"), policy)
             assertEquals(
                 "text/html",
                 response.headers().firstValue("Content-Type").get().substringBefore(";"),

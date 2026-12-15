@@ -25,6 +25,11 @@ class JavadocResource {
                 "css" -> "text/css"
                 else -> URLConnection.guessContentTypeFromName(file.name)
             }
-        return Response.ok(file, type ?: "application/octet-stream").build()
+        // These pages come from other people's jars. The sandbox keeps their scripts away from the
+        // admin pages, which share this site and its login.
+        return Response.ok(file, type ?: "application/octet-stream")
+            .header("Content-Security-Policy", "sandbox allow-scripts allow-popups allow-forms")
+            .header("X-Content-Type-Options", "nosniff")
+            .build()
     }
 }
