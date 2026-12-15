@@ -1,14 +1,14 @@
 # Javabot
 
-IRC factoid bot with a small admin website. Kotlin on Java 17, Maven, Guice, Morphia (MongoDB), PircBotX, Dropwizard,
-TestNG.
+IRC factoid bot with a small admin website. Kotlin on Java 17, Maven, Quarkus (CDI, Qute pages, OIDC login), Morphia
+(MongoDB), PircBotX, JUnit.
 
 ## Commands
 
 - Compile: `mvn test-compile`. This also reformats the source with Spotless (ktfmt, set up in the
   parent POM), so don't format by hand.
 - Test one class: `mvn test -Dtest=LogsOperationTest`
-- Test everything: `mvn test -Dtest='!WeatherOperationTest'`. It can take over 10 minutes; run it in the background.
+- Test everything: `mvn test`. It can take over 10 minutes; run it in the background.
 
 Tests start their own MongoDB with Testcontainers, so Docker must be running. The local MongoDB in the README is only
 for running the bot.
@@ -25,14 +25,14 @@ for running the bot.
 
 ## Known pitfalls
 
-- **Skipped tests look like a pass**: without an OpenWeatherMap token, `WeatherOperationTest` makes TestNG skip the
-  whole suite, and the build still succeeds. Exclude that class as above, and check the skipped count before trusting a
-  green build, CI included.
+- **Skipped tests look like a pass**: tests that need an API token, such as `WeatherOperationTest`, skip themselves
+  without one. If you change that code, check that its tests really ran.
 - **Some tests fail without your change**: several call live websites. Run the failing classes on `master` before you
   blame your change or call a failure old.
-- **New operations start disabled on an existing database**: `BotOperation` subclasses are found by reflection, but only
-  those listed in the saved config run. Enable one with `admin enableOperation --name=<Name>`, where the name is the
-  class name without `Operation`.
+- **A new operation can be missing without an error**: a `BotOperation` subclass is only found if it has a CDI scope;
+  use `@Singleton` like the others. On an existing database it also starts disabled, because only operations listed in
+  the saved config run. Enable it with `admin enableOperation --name=<Name>`, where the name is the class name without
+  `Operation`.
 
 ## More
 

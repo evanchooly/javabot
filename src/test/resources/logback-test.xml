@@ -10,10 +10,6 @@
         <appender-ref ref="STDOUT"/>
     </logger>
 
-    <logger name="freemarker.cache">
-        <appender-ref ref="STDOUT"/>
-    </logger>
-
     <logger name="org.pircbotx.InputParser" level="ERROR" additivity="false">
         <appender-ref ref="STDOUT"/>
     </logger>
