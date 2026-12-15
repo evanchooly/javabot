@@ -10,6 +10,7 @@ import javabot.web.JavabotHealthCheck
 import javax.net.SocketFactory
 import kotlin.concurrent.thread
 import org.eclipse.microprofile.health.HealthCheckResponse
+import org.eclipse.microprofile.health.Liveness
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
@@ -20,7 +21,7 @@ import org.pircbotx.delay.StaticDelay
 
 @QuarkusTest
 class ReconnectTest : BaseTest() {
-    @Inject private lateinit var healthCheck: JavabotHealthCheck
+    @Inject @Liveness private lateinit var healthCheck: JavabotHealthCheck
 
     @Test
     fun reconnectsAfterDroppedConnection() {
