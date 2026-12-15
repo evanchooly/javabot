@@ -42,10 +42,10 @@ import javabot.web.resources.BotResource
  * This owns a standalone [Engine] rather than relying on CDI's `@Location`-injected [Template]
  * beans, building templates once at construction time rather than per-request.
  *
- * Page composition mirrors the old FreeMarker `main.ftl` -> `paged.ftl` -> `<child>.ftl` nesting:
- * [mainTemplate] always renders the site chrome and dynamically includes whatever template is named
- * by the "contentTemplate" data key (see `templates/main.html`); paged views additionally set
- * "pagedView" to name the innermost content template that `templates/paged.html` includes.
+ * Pages nest as `main.html` -> `paged.html` -> `<child>.html`: [mainTemplate] always renders the
+ * site chrome and dynamically includes whatever template is named by the "contentTemplate" data key
+ * (see `templates/main.html`); paged views additionally set "pagedView" to name the innermost
+ * content template that `templates/paged.html` includes.
  */
 @ApplicationScoped
 class TemplateService
