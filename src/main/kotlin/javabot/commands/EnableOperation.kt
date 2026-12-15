@@ -13,9 +13,12 @@ class EnableOperation @Inject constructor(bot: Javabot, adminDao: AdminDao) :
 
     override fun execute(event: Message): List<Message> {
         val responses = arrayListOf<Message>()
-        bot.enableOperation(operationName)
-        responses.add(Message(event, Sofia.adminOperationEnabled(operationName)))
-        listCurrent(event, responses)
+        if (bot.enableOperation(operationName)) {
+            responses.add(Message(event, Sofia.adminOperationEnabled(operationName)))
+            listCurrent(event, responses)
+        } else {
+            responses.add(Message(event, Sofia.adminOperationNotEnabled(operationName)))
+        }
 
         return responses
     }

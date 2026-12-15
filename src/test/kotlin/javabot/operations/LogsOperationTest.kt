@@ -1,5 +1,6 @@
 package javabot.operations
 
+import java.time.LocalDateTime
 import java.util.UUID
 import javabot.BaseTest
 import javabot.model.Logs
@@ -51,5 +52,31 @@ class LogsOperationTest : BaseTest() {
         val listSize = list.size
         Assert.assertEquals(listSize, 1)
         Assert.assertTrue(list[0].value.contains(uuid))
+    }
+
+    @Test
+    fun limitsToNewestLogsOldestFirst() {
+        val start = LocalDateTime.now().minusHours(1)
+        datastore.save(
+            (1..201).map {
+                Logs(
+                    TEST_USER.nick,
+                    "entry $it.",
+                    Type.MESSAGE,
+                    TEST_CHANNEL.name,
+                    start.plusSeconds(it.toLong()),
+                )
+            }
+        )
+
+        val all = operation.handleMessage(message("~logs"))
+        Assert.assertEquals(all.size, 200)
+        Assert.assertTrue(all.first().value.endsWith("entry 2."))
+        Assert.assertTrue(all.last().value.endsWith("entry 201."))
+
+        val forNick = operation.handleMessage(message("~logs ${TEST_USER.nick}"))
+        Assert.assertEquals(forNick.size, 50)
+        Assert.assertTrue(forNick.first().value.endsWith("entry 152."))
+        Assert.assertTrue(forNick.last().value.endsWith("entry 201."))
     }
 }

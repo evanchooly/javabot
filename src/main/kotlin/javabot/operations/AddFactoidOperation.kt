@@ -78,16 +78,15 @@ constructor(
                     }
                 }
                 if (factoid != null) {
-                    if (exists && !redefine) {
-                        if (factoid.locked && !admin) {
-                            changeDao.logChangingLockedFactoid(
-                                event.user.nick,
-                                key,
-                                channel?.name ?: "private message",
-                            )
-                            responses.add(Message(event, Sofia.factoidLocked(event.user.nick)))
-                        }
-                    } else {
+                    if (factoid.locked && !admin) {
+                        changeDao.logChangingLockedFactoid(
+                            event.user.nick,
+                            key,
+                            channel?.name ?: "private message",
+                        )
+                        responses.add(Message(event, Sofia.factoidLocked(event.user.nick)))
+                    } else if (!exists || redefine) {
+                        val oldValue = factoid.value
                         factoid.value = message
                         if (factoid.value.startsWith("<see>")) {
                             factoid.value = factoid.value.lowercase(Locale.getDefault())
@@ -100,7 +99,7 @@ constructor(
                             changeDao.logFactoidChanged(
                                 event.user.nick,
                                 factoid.name,
-                                factoid.value,
+                                oldValue,
                                 message,
                                 channelDao.location(channel),
                             )
