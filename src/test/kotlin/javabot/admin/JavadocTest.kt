@@ -187,4 +187,14 @@ class JavadocTest : BaseTest() {
         assertEquals(1, classDao.getClass(null, "ArrayList").size)
         assertEquals(1, classDao.getClass(null, "HttpServlet").size)
     }
+
+    /** Its classes are a module, but its javadoc was built by Java 8 and has no module folder. */
+    @Test
+    @Order(100)
+    fun moduleWithPlainJavadoc() {
+        val api = loadApi("JacksonTest", "com.fasterxml.jackson.core", "jackson-databind", "2.16.0")
+        val mapper = classDao.getClass(api, "com.fasterxml.jackson.databind", "ObjectMapper")
+        val page = mapper!!.url.substringAfter("/javadoc/")
+        assertTrue(File("javadoc/$page").exists(), page)
+    }
 }

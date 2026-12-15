@@ -33,6 +33,7 @@ import javabot.operations.OperationComparator
 import javabot.operations.StandardOperation
 import javabot.operations.throttle.NickServViolationException
 import javabot.operations.throttle.Throttler
+import org.aeonbits.owner.ConfigFactory
 import org.slf4j.Logger
 import org.slf4j.LoggerFactory
 
@@ -59,6 +60,11 @@ constructor(
             Sofia.javabotStart()
             // Quarkus owns the process lifecycle from here; the bot itself is started from
             // JavabotApplication's StartupEvent observer once Arc has booted.
+            if (!ConfigFactory.create(JavabotConfig::class.java).startWebApp()) {
+                // IRC only: no port to open and no login to set up
+                System.setProperty("quarkus.http.host-enabled", "false")
+                System.setProperty("quarkus.oidc.tenant-enabled", "false")
+            }
             Quarkus.run(*args)
         }
     }

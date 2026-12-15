@@ -74,7 +74,11 @@ constructor(private val apiDao: ApiDao, private val config: JavabotConfig) {
         // (observed in practice -- some JDK jmod builds order it later), so a single sequential
         // pass that sets `module` as it goes can silently leave earlier-scanned classes with no
         // module segment in their generated javadoc URL.
-        val module = findModule(jar)
+        // A library can be a module while its javadoc, built by an older JDK, has no module folder.
+        val module =
+            findModule(jar)?.takeIf {
+                api.name == "JDK" || File("javadoc/${api.name}/${api.version}/$it").isDirectory
+            }
         JarFile(jar).entries().iterator().forEach { entry ->
             if (entry.name.endsWith("class") && !entry.name.endsWith("module-info.class")) {
                 val packageName = entry.packageName()
