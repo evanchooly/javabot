@@ -56,6 +56,8 @@ class WebSecurityTest : BaseTest() {
 
     @AfterClass(alwaysRun = true)
     fun stopServer() {
+        // TestNG calls this even when it skipped startServer
+        if (!::server.isInitialized) return
         server.stop()
         javadocFile.delete()
         javadocFile.parentFile.delete()
