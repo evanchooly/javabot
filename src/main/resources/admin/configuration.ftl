@@ -12,14 +12,14 @@
 <form action="/admin/saveConfig" method="POST">
     <table class="form">
         <tr>
-            <td class="top">${sofia().configWebUrl()}</td>
+            <td class="top">${sofia().configWebUrl(.locale_object)}</td>
             <td class="top right">
                 <input type="text" id="url" name="url" value="<#if configuration.url??>${configuration.url}</#if>"/>
             </td>
         </tr>
         <tr>
             <td class="right">
-            ${sofia().configIrcServer()}
+            ${sofia().configIrcServer(.locale_object)}
             </td>
             <td class="right">
                 <input type="text" id="server" name="server" value="<#if configuration.server??>${configuration.server}</#if>"/>
@@ -27,7 +27,7 @@
         </tr>
         <tr>
             <td>
-            ${sofia().configIrcPort()}
+            ${sofia().configIrcPort(.locale_object)}
             </td>
             <td class="right">
                 <input type="text" id="port" name="port" value="<#if configuration.port??>${configuration.port}</#if>"/>
@@ -35,7 +35,7 @@
         </tr>
         <tr>
             <td>
-            ${sofia().configIrcHistory()}
+            ${sofia().configIrcHistory(.locale_object)}
             </td>
             <td class="right">
                 <input type="text" id="historyLength" name="historyLength"
@@ -44,7 +44,7 @@
         </tr>
         <tr>
             <td>
-            ${sofia().configIrcTrigger()}
+            ${sofia().configIrcTrigger(.locale_object)}
             </td>
             <td class="right">
                 <input type="text" id="trigger" name="trigger" value="<#if configuration.trigger??>${configuration.trigger}</#if>"/>
@@ -52,7 +52,7 @@
         </tr>
         <tr>
             <td>
-            ${sofia().configIrcNick()}
+            ${sofia().configIrcNick(.locale_object)}
             </td>
             <td class="right">
                 <input type="text" id="nick" name="nick" value="<#if configuration.nick??>${configuration.nick}</#if>"/>
@@ -60,7 +60,7 @@
         </tr>
         <tr>
             <td>
-            ${sofia().configIrcPassword()}
+            ${sofia().configIrcPassword(.locale_object)}
             </td>
             <td class="right">
                 <input type="password" id="password" name="password" value="<#if configuration.password??>${configuration.password}</#if>"/>
@@ -68,7 +68,7 @@
         </tr>
         <tr>
             <td>
-            ${sofia().configThrottleThreshold()}
+            ${sofia().configThrottleThreshold(.locale_object)}
             </td>
             <td class="right">
                 <input type="text" id="throttleThreshold" name="throttleThreshold"
@@ -77,7 +77,7 @@
         </tr>
         <tr>
             <td>
-            ${sofia().configMinimumNickservAge()}
+            ${sofia().configMinimumNickservAge(.locale_object)}
             </td>
             <td class="right">
                 <input type="text" id="minimumNickServAge" name="minimumNickServAge"
@@ -99,14 +99,14 @@
         <tr>
             <td class="top">${operation}</td>
             <td class="top button">
-                <a id="enable${operation.name}" title="Enable" <#if enabled(operation.name) >class="inactive"<#else>class="active"</#if>
-                href="/admin/enableOperation/${operation.name}">
-                <img src="/assets/images/boomy/add24.png" alt="Enable"></a>
+                <form id="enable${operation.name}" <#if enabled(operation.name) >class="inactive"<#else>class="active"</#if> action="/admin/enableOperation/${operation.name}" method="POST">
+                    <input type="image" src="/assets/images/boomy/add24.png" title="Enable" alt="Enable"/>
+                </form>
             </td>
             <td class="top right button">
-                <a id="disable${operation.name}" title="Disable" <#if enabled(operation.name) >class="active"<#else>class="inactive"</#if>
-                href="/admin/disableOperation/${operation.name}">
-                <img src="/assets/images/boomy/delete24.png" alt="Disable"></a>
+                <form id="disable${operation.name}" <#if enabled(operation.name) >class="active"<#else>class="inactive"</#if> action="/admin/disableOperation/${operation.name}" method="POST">
+                    <input type="image" src="/assets/images/boomy/delete24.png" title="Disable" alt="Disable"/>
+                </form>
             </td>
         </tr>
     </#list>

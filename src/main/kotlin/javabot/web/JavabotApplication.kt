@@ -94,15 +94,14 @@ class JavabotApplication @Inject constructor(var injector: Injector) :
             chain: FilterChain,
         ) {
             request as HttpServletRequest
-            var filePath = request.requestURI.split("/").drop(2).joinToString("/")
-            if (!filePath.startsWith("/")) {
-                filePath = "/" + filePath
-            }
-            val path = File("javadoc$filePath").toPath()
+            // canonicalFile also follows symlinks, so a link cannot lead out of the folder
+            val root = File("javadoc").canonicalFile
+            val file =
+                File(root, request.requestURI.split("/").drop(2).joinToString("/")).canonicalFile
 
-            if (Files.exists(path)) {
+            if (file.startsWith(root) && file.isFile) {
                 response.outputStream.use { stream ->
-                    Files.copy(path, stream)
+                    Files.copy(file.toPath(), stream)
                     stream.flush()
                 }
             } else {

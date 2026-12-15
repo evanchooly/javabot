@@ -4,19 +4,19 @@
             <td class="top left bare" colspan="4">
                 <table class="bare">
                     <tr>
-                        <td class="left">${sofia().javadocApiName()}</td>
+                        <td class="left">${sofia().javadocApiName(.locale_object)}</td>
                         <td><input type="text" name="name"/></td>
                     </tr>
                     <tr>
-                        <td class="left">${sofia().mavenGroup()}</td>
+                        <td class="left">${sofia().mavenGroup(.locale_object)}</td>
                         <td><input type="text" name="groupId"/></td>
                     </tr>
                     <tr>
-                        <td class="left">${sofia().mavenArtifact()}</td>
+                        <td class="left">${sofia().mavenArtifact(.locale_object)}</td>
                         <td><input type="text" name="artifactId"/></td>
                     </tr>
                     <tr>
-                        <td class="left">${sofia().mavenVersion()}</td>
+                        <td class="left">${sofia().mavenVersion(.locale_object)}</td>
                         <td><input type="text" name="version"/></td>
                     </tr>
                 </table>
@@ -27,10 +27,10 @@
         </tr>
     </form>
     <tr>
-        <th>${sofia().javadocApiName()}</th>
-        <th>${sofia().mavenGroup()}</th>
-        <th>${sofia().mavenArtifact()}</th>
-        <th>${sofia().mavenVersion()}</th>
+        <th>${sofia().javadocApiName(.locale_object)}</th>
+        <th>${sofia().mavenGroup(.locale_object)}</th>
+        <th>${sofia().mavenArtifact(.locale_object)}</th>
+        <th>${sofia().mavenVersion(.locale_object)}</th>
         <th class="right">&nbsp;</th>
     </tr>
     <#list apis() as api>
@@ -40,12 +40,12 @@
             <td>${api.artifactId}</td>
             <td>${api.version}</td>
             <td class="right">
-                <a href="/admin/reloadApi/${api.id}">
-                    <img src="/assets/images/boomy/refresh24.png" alt="Refresh"/>
-                </a>
-                <a href="/admin/deleteApi/${api.id}">
-                    <img src="/assets/images/boomy/delete24.png" alt="Delete"/>
-                </a>
+                <form action="/admin/reloadApi/${api.id}" method="POST">
+                    <input type="image" src="/assets/images/boomy/refresh24.png" alt="Refresh"/>
+                </form>
+                <form action="/admin/deleteApi/${api.id}" method="POST">
+                    <input type="image" src="/assets/images/boomy/delete24.png" alt="Delete"/>
+                </form>
             </td>
         </tr>
     </#list>
