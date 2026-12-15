@@ -9,7 +9,6 @@ import javabot.dao.ConfigDao
 import net.htmlparser.jericho.Source
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotNull
-import org.junit.jupiter.api.Disabled
 import org.junit.jupiter.api.Test
 
 @QuarkusTest
@@ -17,10 +16,10 @@ class ConfigurationViewTest : ViewsTest() {
     @Inject private lateinit var configDao: ConfigDao
 
     @Test
-    @Disabled
     fun configuration() {
         var config = configDao.get()
-        config.operations = mutableListOf()
+        val original = config.operations
+        config.operations = mutableListOf("Karma")
         configDao.save(config)
 
         var output = ByteArrayOutputStream()
@@ -55,5 +54,9 @@ class ConfigurationViewTest : ViewsTest() {
         disable = source.getElementById("disable" + operation)
         assertNotNull(disable, source.toString())
         assertEquals("active", disable.getAttributeValue("class"))
+
+        config = configDao.get()
+        config.operations = original
+        configDao.save(config)
     }
 }

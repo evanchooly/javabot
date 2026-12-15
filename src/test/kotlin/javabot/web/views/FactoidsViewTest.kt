@@ -9,7 +9,7 @@ import java.time.LocalDateTime
 import javabot.dao.FactoidDao
 import javabot.model.Factoid
 import net.htmlparser.jericho.Source
-import org.junit.jupiter.api.Disabled
+import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 
 @QuarkusTest
@@ -17,7 +17,6 @@ class FactoidsViewTest : ViewsTest() {
     @Inject private lateinit var factoidDao: FactoidDao
 
     @Test
-    @Disabled
     fun singleFactoid() {
         createFactoids(1)
         val source = render(0, Factoid())
@@ -27,7 +26,6 @@ class FactoidsViewTest : ViewsTest() {
     }
 
     @Test
-    @Disabled
     fun factoidFilter() {
         createFactoids(10)
         var source = render(0, Factoid("name 1", "", ""))
@@ -48,7 +46,6 @@ class FactoidsViewTest : ViewsTest() {
     }
 
     @Test
-    @Disabled
     fun factoidBadFilter() {
         createFactoids(10)
         val source = render(0, Factoid("bad filter", "", ""))
@@ -59,7 +56,17 @@ class FactoidsViewTest : ViewsTest() {
     }
 
     @Test
-    @Disabled
+    fun pageLinksKeepTheFilter() {
+        repeat(TemplateService.ITEMS_PER_PAGE + 1) {
+            datastore.save(Factoid("paged $it", "value", "a & b"))
+        }
+        val source = render(1, Factoid("", "", "a & b"))
+        factoidDao.deleteAll()
+        val link = source.getElementById("nextPage").getFirstElement("a").getAttributeValue("href")
+        assertEquals("?page=2&name=&value=&userName=a+%26+b", link)
+    }
+
+    @Test
     fun twoFactoidPages() {
         val itemCount = (TemplateService.ITEMS_PER_PAGE * 1.5).toInt()
         createFactoids(itemCount)

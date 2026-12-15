@@ -5,14 +5,12 @@ import io.quarkus.test.junit.QuarkusTest
 import java.time.LocalDateTime
 import javabot.model.Logs.Type
 import org.junit.jupiter.api.Assertions
-import org.junit.jupiter.api.Disabled
 import org.junit.jupiter.api.Test
 
 @QuarkusTest
 class LogsViewTest : ViewsTest() {
 
     @Test
-    @Disabled
     fun render() {
         render(
             templateService.createLogsView(
@@ -24,7 +22,6 @@ class LogsViewTest : ViewsTest() {
     }
 
     @Test
-    @Disabled
     fun actions() {
         val message = "my type is " + Type.MESSAGE
         val eventChannel = "testchannel"

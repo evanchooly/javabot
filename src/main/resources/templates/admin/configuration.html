@@ -11,14 +11,14 @@
 <form action="/admin/saveConfig" method="POST">
     <table class="form">
         <tr>
-            <td class="top">{sofia.configWebUrl()}</td>
+            <td class="top">{sofia.configWebUrl(null)}</td>
             <td class="top right">
                 <input type="text" id="url" name="url" value="{configuration.url ?: ''}"/>
             </td>
         </tr>
         <tr>
             <td class="right">
-            {sofia.configIrcServer()}
+            {sofia.configIrcServer(null)}
             </td>
             <td class="right">
                 <input type="text" id="server" name="server" value="{configuration.server ?: ''}"/>
@@ -26,7 +26,7 @@
         </tr>
         <tr>
             <td>
-            {sofia.configIrcPort()}
+            {sofia.configIrcPort(null)}
             </td>
             <td class="right">
                 <input type="text" id="port" name="port" value="{configuration.port ?: ''}"/>
@@ -34,7 +34,7 @@
         </tr>
         <tr>
             <td>
-            {sofia.configIrcHistory()}
+            {sofia.configIrcHistory(null)}
             </td>
             <td class="right">
                 <input type="text" id="historyLength" name="historyLength"
@@ -43,7 +43,7 @@
         </tr>
         <tr>
             <td>
-            {sofia.configIrcTrigger()}
+            {sofia.configIrcTrigger(null)}
             </td>
             <td class="right">
                 <input type="text" id="trigger" name="trigger" value="{configuration.trigger ?: ''}"/>
@@ -51,7 +51,7 @@
         </tr>
         <tr>
             <td>
-            {sofia.configIrcNick()}
+            {sofia.configIrcNick(null)}
             </td>
             <td class="right">
                 <input type="text" id="nick" name="nick" value="{configuration.nick ?: ''}"/>
@@ -59,7 +59,7 @@
         </tr>
         <tr>
             <td>
-            {sofia.configIrcPassword()}
+            {sofia.configIrcPassword(null)}
             </td>
             <td class="right">
                 <input type="password" id="password" name="password" value="{configuration.password ?: ''}"/>
@@ -67,7 +67,7 @@
         </tr>
         <tr>
             <td>
-            {sofia.configThrottleThreshold()}
+            {sofia.configThrottleThreshold(null)}
             </td>
             <td class="right">
                 <input type="text" id="throttleThreshold" name="throttleThreshold"
@@ -76,7 +76,7 @@
         </tr>
         <tr>
             <td>
-            {sofia.configMinimumNickservAge()}
+            {sofia.configMinimumNickservAge(null)}
             </td>
             <td class="right">
                 <input type="text" id="minimumNickServAge" name="minimumNickServAge"
@@ -98,14 +98,14 @@
         <tr>
             <td class="top">{operation}</td>
             <td class="top button">
-                <a id="enable{operation.name}" title="Enable" {#if operation.enabled}class="inactive"{#else}class="active"{/if}
-                href="/admin/enableOperation/{operation.name}">
-                <img src="/assets/images/boomy/add24.png" alt="Enable"></a>
+                <form id="enable{operation.name}" {#if currentOps.contains(operation.name)}class="inactive"{#else}class="active"{/if} action="/admin/enableOperation/{operation.name}" method="POST">
+                    <input type="image" src="/assets/images/boomy/add24.png" title="Enable" alt="Enable"/>
+                </form>
             </td>
             <td class="top right button">
-                <a id="disable{operation.name}" title="Disable" {#if operation.enabled}class="active"{#else}class="inactive"{/if}
-                href="/admin/disableOperation/{operation.name}">
-                <img src="/assets/images/boomy/delete24.png" alt="Disable"></a>
+                <form id="disable{operation.name}" {#if currentOps.contains(operation.name)}class="active"{#else}class="inactive"{/if} action="/admin/disableOperation/{operation.name}" method="POST">
+                    <input type="image" src="/assets/images/boomy/delete24.png" title="Disable" alt="Disable"/>
+                </form>
             </td>
         </tr>
     {/for}

@@ -2,11 +2,13 @@ package javabot.web.views
 
 import com.antwerkz.sofia.Sofia
 import io.quarkus.qute.Engine
+import io.quarkus.qute.HtmlEscaper
 import io.quarkus.qute.ReflectionValueResolver
 import io.quarkus.qute.Template
 import io.quarkus.qute.TemplateInstance
 import io.quarkus.qute.TemplateLocator
 import io.quarkus.qute.ValueResolver
+import io.quarkus.qute.ValueResolvers
 import io.quarkus.qute.Variant
 import jakarta.enterprise.context.ApplicationScoped
 import jakarta.inject.Inject
@@ -85,6 +87,11 @@ constructor(
         data["contentTemplate"] = "paged.html"
         data["pagedView"] = "factoids.html"
         data.putAll(pagedData(pageData, factoids))
+        val query =
+            listOf("name" to filter.name, "value" to filter.value, "userName" to filter.userName)
+                .joinToString("") { (key, value) -> "&$key=${encode(value)}" }
+        data["nextPage"] = pageData.nextPage?.plus(query)
+        data["previousPage"] = pageData.previousPage?.plus(query)
         data["filter"] = filter
         return mainTemplate.data(data)
     }
@@ -262,9 +269,7 @@ constructor(
                     .applyToBaseClass(String::class.java)
                     .applyToName("urlEncode")
                     .applyToNoParameters()
-                    .resolveSync { ctx ->
-                        URLEncoder.encode(ctx.base as String, StandardCharsets.UTF_8)
-                    }
+                    .resolveSync { ctx -> encode(ctx.base as String) }
                     .build()
             )
             .addValueResolver(
@@ -278,9 +283,15 @@ constructor(
             // addDefaults() only wires up map/collection/logic resolvers; plain bean property
             // access (channel.name, factoid.value, admin.ircName, ...) needs this explicitly.
             .addValueResolver(ReflectionValueResolver())
+            // A hand-built engine does not escape by default, and this text comes from IRC users.
+            .addResultMapper(HtmlEscaper(listOf(Variant.TEXT_HTML)))
+            .addValueResolver(ValueResolvers.rawResolver())
             .addLocator(::locate)
             .build()
     }
+
+    private fun encode(value: String?): String =
+        URLEncoder.encode(value ?: "", StandardCharsets.UTF_8)
 
     private fun dateResolver(name: String, formatter: DateTimeFormatter): ValueResolver {
         return ValueResolver.builder()
@@ -298,7 +309,8 @@ constructor(
                 override fun read(): Reader =
                     InputStreamReader(resource.openStream(), StandardCharsets.UTF_8)
 
-                override fun getVariant(): Optional<Variant> = Optional.empty()
+                override fun getVariant(): Optional<Variant> =
+                    Optional.of(Variant.forContentType(Variant.TEXT_HTML))
             }
         )
     }

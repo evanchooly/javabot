@@ -31,19 +31,19 @@
 {#for log in logs}
     <tr>
         {#switch log.type}
-            {#case 'JOIN'}
-                <td class="{log.type.toLowerCase()}" colspan="2">{log.message}</td>
-            {#case 'PART'}
-                <td class="{log.type.toLowerCase()}" colspan="2">{log.message}</td>
-            {#case 'ACTION'}
-                <td class="{log.type.toLowerCase()}" colspan="2">{log.nick} {log.message}</td>
-            {#case 'KICK'}
-                <td class="{log.type.toLowerCase()}" colspan="2">{log.message}</td>
-            {#case 'QUIT'}
-                <td class="{log.type.toLowerCase()}" colspan="2">{log.message}</td>
+            {#case JOIN}
+                <td class="{log.type.toLowerCase()}" colspan="2">{log.message.raw}</td>
+            {#case PART}
+                <td class="{log.type.toLowerCase()}" colspan="2">{log.message.raw}</td>
+            {#case ACTION}
+                <td class="{log.type.toLowerCase()}" colspan="2">{log.nick} {log.message.raw}</td>
+            {#case KICK}
+                <td class="{log.type.toLowerCase()}" colspan="2">{log.message.raw}</td>
+            {#case QUIT}
+                <td class="{log.type.toLowerCase()}" colspan="2">{log.message.raw}</td>
             {#else}
                 <td class="nick">{log.nick}</td>
-                <td>{log.message}</td>
+                <td>{log.message.raw}</td>
         {/switch}
         <td class="time right">
             <a name="{log.id}" />

@@ -5,13 +5,11 @@ import io.quarkus.test.junit.QuarkusTest
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNotNull
-import org.junit.jupiter.api.Disabled
 import org.junit.jupiter.api.Test
 
 @QuarkusTest
 class AdminIndexViewTest : AdminViewTest() {
     @Test
-    @Disabled
     fun index() {
         val source = render()
 

@@ -39,7 +39,7 @@ enum class HTTP_OPTIONS {
 }
 
 @Singleton
-class HttpService {
+open class HttpService {
     private val client =
         OkHttpClient()
             .newBuilder()
@@ -61,7 +61,7 @@ class HttpService {
             }
             .build()
 
-    fun get(
+    open fun get(
         url: String,
         params: Map<String, String> = emptyMap(),
         headers: Map<String, String> = emptyMap(),

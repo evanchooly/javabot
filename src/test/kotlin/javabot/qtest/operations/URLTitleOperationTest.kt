@@ -2,13 +2,18 @@ package javabot.qtest.operations
 
 import io.quarkus.test.junit.QuarkusTest
 import jakarta.inject.Inject
+import java.io.IOException
 import java.net.URI
+import java.time.Duration
 import java.util.stream.Stream
 import javabot.BaseTest
 import javabot.Message
 import javabot.operations.URLTitleOperation
 import javabot.operations.urlcontent.URLContentAnalyzer
 import javabot.operations.urlcontent.URLFromMessageParser
+import javabot.service.HTTP_OPTIONS
+import javabot.service.HttpService
+import javabot.service.TwitterService
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Tag
@@ -20,9 +25,43 @@ import org.junit.jupiter.params.provider.MethodSource
 @QuarkusTest
 @Tag("operations")
 class URLTitleOperationTest : BaseTest() {
-    @Inject private lateinit var operation: URLTitleOperation
+    @Inject private lateinit var parser: URLFromMessageParser
+    @Inject private lateinit var twitterService: TwitterService
 
     private val analyzer = URLContentAnalyzer()
+
+    private val operation by lazy {
+        URLTitleOperation(bot, adminDao, analyzer, parser, CannedPages(), twitterService)
+    }
+
+    /** Answers with fixed pages, so the tests do not depend on other people's web sites. */
+    private class CannedPages : HttpService() {
+        private val titles =
+            mapOf(
+                "google.com" to "Google",
+                "varietyofsound.wordpress.com" to "Variety Of Sound",
+                "javachannel.org/" to "Libera #java – enthusiasts united",
+                "javachannel.org/posts/finding-hash-collisions-in-java-strings/" to
+                    "Finding hash collisions in Java Strings",
+                "docs.oracle.com/javaee/6/tutorial/doc/" to "- The Java EE 6 Tutorial",
+                "docs.oracle.com/javase/tutorial/java/nutsandbolts/branch.html" to
+                    "Branching Statements (The Java™ Tutorials > Learning the Java Language > Language Basics)",
+                "www.baidu.com/" to "百度一下，你就知道",
+                "hachyderm.io/@kinabalu/109367252866888149" to
+                    "Can I find some way to change this button from Toot! to literally anything else 😂",
+            )
+
+        override fun get(
+            url: String,
+            params: Map<String, String>,
+            headers: Map<String, String>,
+            options: Map<HTTP_OPTIONS, Duration>,
+        ): String {
+            val title =
+                titles[url.substringAfter("://")] ?: titles[url.substringAfter("://").trimEnd('/')]
+            return "<html><head><title>${title ?: throw IOException("no page for $url")}</title></head></html>"
+        }
+    }
 
     companion object {
         @JvmStatic
