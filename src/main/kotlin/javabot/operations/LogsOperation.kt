@@ -21,17 +21,16 @@ class LogsOperation @Inject constructor(bot: Javabot, adminDao: AdminDao, var ds
         val message = event.value
         if (message.lowercase(Locale.getDefault()).startsWith(KEYWORD_LOGS)) {
             val nickname = message.substring(KEYWORD_LOGS.length).trim()
-            val query = ds.find(Logs::class.java)
+            val options =
+                FindOptions()
+                    .sort(Sort.descending("updated"))
+                    .limit(if (nickname.isEmpty()) 200 else 50)
+            val query = ds.find(Logs::class.java, options)
             query.filter(eq("channel", event.channel!!.name))
-            val options = FindOptions().sort(Sort.ascending("updated"))
-
-            if (nickname.isEmpty()) {
-                options.limit(200)
-            } else {
+            if (nickname.isNotEmpty()) {
                 query.filter(eq("nick", nickname))
-                options.limit(50)
             }
-            query.forEach {
+            query.toList().asReversed().forEach {
                 responses.add(
                     Message(
                         event,

@@ -25,6 +25,7 @@ import org.aeonbits.owner.ConfigFactory
 import org.pircbotx.Configuration.Builder
 import org.pircbotx.PircBotX
 import org.pircbotx.cap.SASLCapHandler
+import org.pircbotx.delay.StaticDelay
 
 open class JavabotModule : AbstractModule() {
     open val mongoClient: MongoClient by lazy {
@@ -79,6 +80,10 @@ open class JavabotModule : AbstractModule() {
                 .setName(nick)
                 .setLogin(nick)
                 .setAutoNickChange(false)
+                .setAutoReconnect(true)
+                // giving up would leave the process running with no connection
+                .setAutoReconnectAttempts(Int.MAX_VALUE)
+                .setAutoReconnectDelay(StaticDelay(30_000))
                 .setCapEnabled(false)
                 .addListener(getBotListener())
                 .addServer(config.server, config.port)

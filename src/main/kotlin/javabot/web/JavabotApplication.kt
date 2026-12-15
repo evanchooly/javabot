@@ -79,7 +79,7 @@ class JavabotApplication @Inject constructor(var injector: Injector) :
                 "/javadoc/*",
             )
 
-        environment.healthChecks().register("javabot", JavabotHealthCheck())
+        environment.healthChecks().register("javabot", JavabotHealthCheck(bot.adapter))
 
         running = false
     }

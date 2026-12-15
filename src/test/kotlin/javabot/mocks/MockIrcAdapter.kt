@@ -33,7 +33,7 @@ constructor(
     override fun startBot() {}
 
     override fun isConnected(): Boolean {
-        return true
+        return disabledOperations["isConnected"] != true
     }
 
     override fun isBotOnChannel(name: String): Boolean {

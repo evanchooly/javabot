@@ -1,5 +1,6 @@
 package javabot.admin
 
+import com.antwerkz.sofia.Sofia
 import javabot.BaseTest
 import javabot.commands.AdminCommand
 import javabot.commands.DisableOperation
@@ -45,6 +46,14 @@ class AdminOperationTest : BaseTest() {
         for ((key) in allOperations) {
             enableOperation.handleMessage(message("~admin enableOperation --name=${key}"))
         }
+    }
+
+    @Test
+    fun enableUnknownOperation() {
+        val responses =
+            enableOperation.handleMessage(message("~admin enableOperation --name=NoSuchOperation"))
+        Assert.assertEquals(responses.size, 1)
+        Assert.assertEquals(responses[0].value, Sofia.adminOperationNotEnabled("NoSuchOperation"))
     }
 
     private fun findOperation(name: String): BotOperation? {

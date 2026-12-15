@@ -242,17 +242,13 @@ constructor(
         return disabled
     }
 
-    fun enableOperation(name: String) {
-        val op = getAllOperations()[name]
-        if (op != null) {
-            val config = configDao.get()
-            config.operations.add(name)
-            activeOperations.add(op)
-            configDao.save(config)
-        } else {
-            println("Operation not found: ${name}.  \nKnown ops: ${getAllOperations().keys}")
-            System.exit(-1)
-        }
+    fun enableOperation(name: String): Boolean {
+        val op = getAllOperations()[name] ?: return false
+        val config = configDao.get()
+        config.operations.add(name)
+        activeOperations.add(op)
+        configDao.save(config)
+        return true
     }
 
     fun processMessage(message: Message) {
