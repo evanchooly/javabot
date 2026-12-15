@@ -178,7 +178,7 @@ class JavadocTest : BaseTest() {
         assertEquals(0, classDao.getClass(guava, "AbstractCache").size)
         assertEquals(0, classDao.getClass(guava, "ArrayTable").size)
 
-        val event = ApiEvent.reload(TEST_USER.nick, apiName)
+        val event = ApiEvent.reload(BOT_EMAIL, apiName)
         eventInjector.inject(event)
         event.handle()
 

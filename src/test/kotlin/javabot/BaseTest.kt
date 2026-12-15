@@ -43,7 +43,7 @@ open class BaseTest {
         val BOT_EMAIL: String = "test@example.com"
         val DONE: EnumSet<State> = EnumSet.of(State.COMPLETED, State.FAILED)
         val TARGET_USER = JavabotUser(TEST_TARGET_NICK, TEST_TARGET_NICK, "hostmask")
-        val TEST_USER = JavabotUser(TEST_USER_NICK, TEST_USER_NICK, "hostmask")
+        val TEST_USER = JavabotUser(TEST_USER_NICK, TEST_USER_NICK, "user/botuser")
         val TEST_CHANNEL = Channel("#jbunittest")
         private val LOG = LoggerFactory.getLogger(BaseTest::class.java)
     }
@@ -143,7 +143,7 @@ open class BaseTest {
             LOG.info("$apiName API not found.  Generating now.")
             api = JavadocApi(config, apiName, groupId, artifactId, version)
             apiDao.save(api)
-            val event = ApiEvent.add(TEST_USER.nick, api)
+            val event = ApiEvent.add(BOT_EMAIL, api)
             eventInjector.inject(event)
             event.handle()
             messages.clear()
