@@ -1,7 +1,7 @@
 package javabot.service
 
 import com.fasterxml.jackson.databind.ObjectMapper
-import com.google.inject.Singleton
+import jakarta.inject.Singleton
 import java.time.Duration
 import java.util.concurrent.TimeUnit
 import okhttp3.Headers.Companion.toHeaders
@@ -39,7 +39,7 @@ enum class HTTP_OPTIONS {
 }
 
 @Singleton
-class HttpService {
+open class HttpService {
     private val client =
         OkHttpClient()
             .newBuilder()
@@ -61,7 +61,7 @@ class HttpService {
             }
             .build()
 
-    fun get(
+    open fun get(
         url: String,
         params: Map<String, String> = emptyMap(),
         headers: Map<String, String> = emptyMap(),

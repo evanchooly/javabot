@@ -1,67 +1,44 @@
 package javabot.web
 
-import java.net.URI
-import java.net.URISyntaxException
-import javabot.web.resources.PublicErrorResource
-import javax.ws.rs.WebApplicationException
-import javax.ws.rs.core.Context
-import javax.ws.rs.core.Response
-import javax.ws.rs.core.Response.Status.FORBIDDEN
-import javax.ws.rs.core.Response.Status.INTERNAL_SERVER_ERROR
-import javax.ws.rs.core.Response.Status.NOT_FOUND
-import javax.ws.rs.core.Response.Status.SEE_OTHER
-import javax.ws.rs.core.Response.Status.UNAUTHORIZED
-import javax.ws.rs.ext.ExceptionMapper
-import javax.ws.rs.ext.Provider
-import org.apache.http.protocol.HttpContext
+import jakarta.enterprise.context.ApplicationScoped
+import jakarta.inject.Inject
+import jakarta.ws.rs.WebApplicationException
+import jakarta.ws.rs.core.MediaType
+import jakarta.ws.rs.core.Response
+import jakarta.ws.rs.core.Response.Status.FORBIDDEN
+import jakarta.ws.rs.core.Response.Status.INTERNAL_SERVER_ERROR
+import jakarta.ws.rs.core.Response.Status.NOT_FOUND
+import jakarta.ws.rs.core.Response.Status.UNAUTHORIZED
+import jakarta.ws.rs.ext.ExceptionMapper
+import jakarta.ws.rs.ext.Provider
+import javabot.web.views.TemplateService
 import org.slf4j.LoggerFactory
 
 @Provider
-class RuntimeExceptionMapper(val configuration: JavabotConfiguration) :
+@ApplicationScoped
+class RuntimeExceptionMapper @Inject constructor(private val templateService: TemplateService) :
     ExceptionMapper<RuntimeException> {
 
     companion object {
         private val LOG = LoggerFactory.getLogger(RuntimeExceptionMapper::class.java)
     }
 
-    @Context private var httpContext: HttpContext? = null
-
     override fun toResponse(runtime: RuntimeException): Response {
-
-        if (runtime is WebApplicationException) {
-            return handleWebApplicationException(runtime)
-        } else {
-            LOG.error(runtime.message, runtime)
-            return Response.status(INTERNAL_SERVER_ERROR)
-                .entity(PublicErrorResource.view500())
-                .build()
+        val response = (runtime as? WebApplicationException)?.response
+        val status = response?.status ?: INTERNAL_SERVER_ERROR.statusCode
+        // Redirects and login challenges carry headers that the browser needs.
+        if (response != null && (status < 400 || status == UNAUTHORIZED.statusCode)) {
+            return response
         }
-    }
-
-    private fun handleWebApplicationException(exception: RuntimeException): Response {
-        val webAppException = exception as WebApplicationException
-
-        // No logging
-        val status = webAppException.response.status
-        if (status == UNAUTHORIZED.statusCode) {
-            try {
-                return Response.status(SEE_OTHER).location(URI("/auth/login")).build()
-            } catch (e: URISyntaxException) {
-                return Response.status(INTERNAL_SERVER_ERROR)
-                    .entity(PublicErrorResource.view500())
-                    .build()
+        val view =
+            when (status) {
+                FORBIDDEN.statusCode -> templateService.createError403View()
+                NOT_FOUND.statusCode -> templateService.createError404View()
+                else -> {
+                    LOG.error(runtime.message, runtime)
+                    templateService.createError500View()
+                }
             }
-        } else if (status == FORBIDDEN.statusCode) {
-            return Response.status(FORBIDDEN).entity(PublicErrorResource.view403()).build()
-        } else if (status == NOT_FOUND.statusCode) {
-            return Response.status(INTERNAL_SERVER_ERROR)
-                .entity(PublicErrorResource.view404())
-                .build()
-        } else {
-            LOG.error(exception.message, exception)
-            return Response.status(INTERNAL_SERVER_ERROR)
-                .entity(PublicErrorResource.view500())
-                .build()
-        }
+        return Response.status(status).type(MediaType.TEXT_HTML).entity(view).build()
     }
 }

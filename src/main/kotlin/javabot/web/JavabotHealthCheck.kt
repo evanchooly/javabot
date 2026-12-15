@@ -1,12 +1,17 @@
 package javabot.web
 
-import com.codahale.metrics.health.HealthCheck
+import jakarta.enterprise.context.ApplicationScoped
+import jakarta.inject.Inject
 import javabot.IrcAdapter
+import org.eclipse.microprofile.health.HealthCheck
+import org.eclipse.microprofile.health.HealthCheckResponse
+import org.eclipse.microprofile.health.Liveness
 
-class JavabotHealthCheck(private val adapter: IrcAdapter) : HealthCheck() {
-    @Throws(Exception::class)
-    override fun check(): Result {
-        return if (adapter.isConnected()) Result.healthy()
-        else Result.unhealthy("Not connected to the IRC server")
+@Liveness
+@ApplicationScoped
+class JavabotHealthCheck @Inject constructor(private val adapter: IrcAdapter) : HealthCheck {
+    override fun call(): HealthCheckResponse {
+        return if (adapter.isConnected()) HealthCheckResponse.up("javabot")
+        else HealthCheckResponse.down("javabot: not connected to the IRC server")
     }
 }

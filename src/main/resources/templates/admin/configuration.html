@@ -1,0 +1,113 @@
+<div class="alert alert-error">
+{#if hasErrors}
+    <div class="errors">
+        {#for error in errors}
+            <br/>{error}
+        {/for}
+    </div>
+{/if}
+</div>
+
+<form action="/admin/saveConfig" method="POST">
+    <table class="form">
+        <tr>
+            <td class="top">{sofia.configWebUrl(null)}</td>
+            <td class="top right">
+                <input type="text" id="url" name="url" value="{configuration.url ?: ''}"/>
+            </td>
+        </tr>
+        <tr>
+            <td class="right">
+            {sofia.configIrcServer(null)}
+            </td>
+            <td class="right">
+                <input type="text" id="server" name="server" value="{configuration.server ?: ''}"/>
+            </td>
+        </tr>
+        <tr>
+            <td>
+            {sofia.configIrcPort(null)}
+            </td>
+            <td class="right">
+                <input type="text" id="port" name="port" value="{configuration.port ?: ''}"/>
+            </td>
+        </tr>
+        <tr>
+            <td>
+            {sofia.configIrcHistory(null)}
+            </td>
+            <td class="right">
+                <input type="text" id="historyLength" name="historyLength"
+                       value="{configuration.historyLength ?: ''}"/>
+            </td>
+        </tr>
+        <tr>
+            <td>
+            {sofia.configIrcTrigger(null)}
+            </td>
+            <td class="right">
+                <input type="text" id="trigger" name="trigger" value="{configuration.trigger ?: ''}"/>
+            </td>
+        </tr>
+        <tr>
+            <td>
+            {sofia.configIrcNick(null)}
+            </td>
+            <td class="right">
+                <input type="text" id="nick" name="nick" value="{configuration.nick ?: ''}"/>
+            </td>
+        </tr>
+        <tr>
+            <td>
+            {sofia.configIrcPassword(null)}
+            </td>
+            <td class="right">
+                <input type="password" id="password" name="password" value="{configuration.password ?: ''}"/>
+            </td>
+        </tr>
+        <tr>
+            <td>
+            {sofia.configThrottleThreshold(null)}
+            </td>
+            <td class="right">
+                <input type="text" id="throttleThreshold" name="throttleThreshold"
+                       value="{configuration.throttleThreshold ?: ''}"/>
+            </td>
+        </tr>
+        <tr>
+            <td>
+            {sofia.configMinimumNickservAge(null)}
+            </td>
+            <td class="right">
+                <input type="text" id="minimumNickServAge" name="minimumNickServAge"
+                       value="{configuration.minimumNickServAge ?: ''}"/>
+            </td>
+        </tr>
+        <tr>
+            <td class="right form-submit" colspan="2">
+                <input type="submit" value="Save"/>
+            </td>
+        </tr>
+    </table>
+</form>
+
+<h2>Operations:</h2>
+<div class="columns">
+    <table class="form operations">
+    {#for operation in operations}
+        <tr>
+            <td class="top">{operation}</td>
+            <td class="top button">
+                <form id="enable{operation.name}" {#if currentOps.contains(operation.name)}class="inactive"{#else}class="active"{/if} action="/admin/enableOperation/{operation.name}" method="POST">
+                    <input type="image" src="/assets/images/boomy/add24.png" title="Enable" alt="Enable"/>
+                </form>
+            </td>
+            <td class="top right button">
+                <form id="disable{operation.name}" {#if currentOps.contains(operation.name)}class="active"{#else}class="inactive"{/if} action="/admin/disableOperation/{operation.name}" method="POST">
+                    <input type="image" src="/assets/images/boomy/delete24.png" title="Disable" alt="Disable"/>
+                </form>
+            </td>
+        </tr>
+    {/for}
+    </table>
+</div>

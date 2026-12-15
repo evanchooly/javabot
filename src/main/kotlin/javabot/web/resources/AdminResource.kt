@@ -1,6 +1,16 @@
 package javabot.web.resources
 
-import io.dropwizard.views.View
+import io.quarkus.qute.TemplateInstance
+import jakarta.enterprise.context.ApplicationScoped
+import jakarta.inject.Inject
+import jakarta.ws.rs.Consumes
+import jakarta.ws.rs.FormParam
+import jakarta.ws.rs.GET
+import jakarta.ws.rs.POST
+import jakarta.ws.rs.Path
+import jakarta.ws.rs.PathParam
+import jakarta.ws.rs.WebApplicationException
+import jakarta.ws.rs.core.MediaType
 import javabot.Javabot
 import javabot.JavabotConfig
 import javabot.dao.AdminDao
@@ -11,102 +21,94 @@ import javabot.model.Admin
 import javabot.model.ApiEvent
 import javabot.model.Channel
 import javabot.model.javadoc.JavadocApi
-import javabot.web.JavabotConfiguration
-import javabot.web.model.InMemoryUserCache.INSTANCE
-import javabot.web.views.ViewFactory
-import javax.inject.Inject
-import javax.servlet.http.HttpServletRequest
-import javax.ws.rs.Consumes
-import javax.ws.rs.FormParam
-import javax.ws.rs.GET
-import javax.ws.rs.POST
-import javax.ws.rs.Path
-import javax.ws.rs.PathParam
-import javax.ws.rs.WebApplicationException
-import javax.ws.rs.core.Context
-import javax.ws.rs.core.MediaType
+import javabot.web.CurrentUser
+import javabot.web.views.TemplateService
 import org.bson.types.ObjectId
 
 @Path("/admin")
+@ApplicationScoped
 class AdminResource
 @Inject
 constructor(
-    var viewFactory: ViewFactory,
-    var adminDao: AdminDao,
-    var apiDao: ApiDao,
-    var configDao: ConfigDao,
-    var channelDao: ChannelDao,
-    var javabot: Javabot,
-    var config: JavabotConfig,
+    var templateService: TemplateService,
+    private val adminDao: AdminDao,
+    private val apiDao: ApiDao,
+    private val configDao: ConfigDao,
+    private val channelDao: ChannelDao,
+    private val javabot: Javabot,
+    private val config: JavabotConfig,
+    private val currentUser: CurrentUser,
 ) {
 
-    /** The logged in admin. Every method must call this first: nothing else checks the caller. */
-    private fun currentAdmin(request: HttpServletRequest): Admin {
-        val session =
-            request.cookies?.firstOrNull { it.name == JavabotConfiguration.SESSION_TOKEN_NAME }
-        val user = INSTANCE.getBySessionToken(session?.value) ?: throw WebApplicationException(401)
-        return adminDao.getAdminByEmailAddress(user.email) ?: throw WebApplicationException(403)
-    }
+    /**
+     * The admin behind this request. Every method must call this first: the settings in
+     * application.properties only check that somebody is logged in, not that they are an admin.
+     */
+    private fun currentAdmin(): Admin =
+        currentUser.email?.let { adminDao.getAdminByEmailAddress(it) }
+            ?: throw WebApplicationException(403)
 
     @GET
-    fun index(@Context request: HttpServletRequest): View {
-        return viewFactory.createAdminIndexView(request, currentAdmin(request), Admin())
+    fun index(): TemplateInstance {
+        return templateService.createAdminIndexView(
+            currentUser.sessionToken,
+            currentAdmin(),
+            Admin(),
+        )
     }
 
     @GET
     @Path("/config")
-    fun config(@Context request: HttpServletRequest): View {
-        currentAdmin(request)
-        return viewFactory.createConfigurationView(request)
+    fun config(): TemplateInstance {
+        currentAdmin()
+        return templateService.createConfigurationView(currentUser.sessionToken)
     }
 
     @GET
     @Path("/javadoc")
-    fun javadoc(@Context request: HttpServletRequest): View {
-        currentAdmin(request)
-        return viewFactory.createJavadocAdminView(request)
+    fun javadoc(): TemplateInstance {
+        currentAdmin()
+        return templateService.createJavadocAdminView(currentUser.sessionToken)
     }
 
     @GET
     @Path("/newChannel")
-    fun newChannel(@Context request: HttpServletRequest): View {
-        currentAdmin(request)
-        return viewFactory.createChannelEditView(request, Channel())
+    fun newChannel(): TemplateInstance {
+        currentAdmin()
+        return templateService.createChannelEditView(currentUser.sessionToken, Channel())
     }
 
     @GET
     @Path("/editChannel/{channel}")
-    fun editChannel(
-        @Context request: HttpServletRequest,
-        @PathParam("channel") channel: String,
-    ): View {
+    fun editChannel(@PathParam("channel") channel: String): TemplateInstance {
+        currentAdmin()
 
-        // TODO redirect to / if channel is null
-        currentAdmin(request)
-        return viewFactory.createChannelEditView(request, channelDao.get(channel)!!)
+        val channelOpt = channelDao.get(channel)
+        if (channelOpt == null) {
+            return templateService.createIndexView(currentUser.sessionToken)
+        }
+        return templateService.createChannelEditView(currentUser.sessionToken, channelOpt)
     }
 
     @POST
     @Path("/saveChannel")
     fun saveChannel(
-        @Context request: HttpServletRequest,
         @FormParam("id") id: String?,
         @FormParam("name") name: String,
         @FormParam("key") key: String,
         @FormParam("logged") logged: Boolean,
-    ): View {
-        currentAdmin(request)
+    ): TemplateInstance {
+        currentAdmin()
         val channel =
             if (id == null) Channel(name, key, logged) else Channel(ObjectId(id), name, key, logged)
         channelDao.save(channel)
-        return index(request)
+        return index()
     }
 
     @POST
     @Path("/saveConfig")
     @Consumes(MediaType.APPLICATION_FORM_URLENCODED)
     fun saveConfig(
-        @Context request: HttpServletRequest,
         @FormParam("server") server: String,
         @FormParam("url") url: String,
         @FormParam("port") port: Int,
@@ -116,8 +118,8 @@ constructor(
         @FormParam("password") password: String,
         @FormParam("throttleThreshold") throttleThreshold: Int,
         @FormParam("minimumNickServAge") minimumNickServAge: Int,
-    ): View {
-        currentAdmin(request)
+    ): TemplateInstance {
+        currentAdmin()
         val config = configDao.get()
         config.server = server
         config.url = url
@@ -129,58 +131,56 @@ constructor(
         config.throttleThreshold = throttleThreshold
         config.minimumNickServAge = minimumNickServAge
         configDao.save(config)
-        return viewFactory.createConfigurationView(request)
+        return templateService.createConfigurationView(currentUser.sessionToken)
     }
 
     @POST
     @Path("/enableOperation/{name}")
-    fun enableOperation(
-        @Context request: HttpServletRequest,
-        @PathParam("name") name: String,
-    ): View {
-        currentAdmin(request)
+    fun enableOperation(@PathParam("name") name: String): TemplateInstance {
+        currentAdmin()
         javabot.enableOperation(name)
-        return viewFactory.createConfigurationView(request)
+        return templateService.createConfigurationView(currentUser.sessionToken)
     }
 
     @POST
     @Path("/disableOperation/{name}")
-    fun disableOperation(
-        @Context request: HttpServletRequest,
-        @PathParam("name") name: String,
-    ): View {
-        currentAdmin(request)
+    fun disableOperation(@PathParam("name") name: String): TemplateInstance {
+        currentAdmin()
         javabot.disableOperation(name)
-        return viewFactory.createConfigurationView(request)
+        return templateService.createConfigurationView(currentUser.sessionToken)
     }
 
     @GET
     @Path("/edit/{id}")
-    fun editAdmin(@Context request: HttpServletRequest, @PathParam("id") id: String): View {
-        val current = currentAdmin(request)
-        return viewFactory.createAdminIndexView(request, current, adminDao.find(ObjectId(id)))
+    fun editAdmin(@PathParam("id") id: String): TemplateInstance {
+        val current = currentAdmin()
+
+        return templateService.createAdminIndexView(
+            currentUser.sessionToken,
+            current,
+            adminDao.find(ObjectId(id)),
+        )
     }
 
     @POST
     @Path("/delete/{id}")
-    fun deleteAdmin(@Context request: HttpServletRequest, @PathParam("id") id: String): View {
-        currentAdmin(request)
+    fun deleteAdmin(@PathParam("id") id: String): TemplateInstance {
+        currentAdmin()
         val admin = adminDao.find(ObjectId(id))
         if (admin != null && (!admin.botOwner)) {
             adminDao.delete(admin)
         }
-        return index(request)
+        return index()
     }
 
     @POST
     @Path("/add")
     fun addAdmin(
-        @Context request: HttpServletRequest,
         @FormParam("ircName") ircName: String,
         @FormParam("hostName") hostName: String,
         @FormParam("emailAddress") emailAddress: String,
-    ): View {
-        currentAdmin(request)
+    ): TemplateInstance {
+        currentAdmin()
         var admin: Admin? = adminDao.getAdminByEmailAddress(emailAddress)
         if (admin == null) {
             admin = Admin(ircName, emailAddress, hostName, true)
@@ -190,42 +190,43 @@ constructor(
             admin.emailAddress = emailAddress
         }
         adminDao.save(admin)
-        return index(request)
+        return index()
     }
 
     @POST
     @Path("/addApi")
     fun addApi(
-        @Context request: HttpServletRequest,
         @FormParam("name") name: String?,
         @FormParam("groupId") groupId: String?,
         @FormParam("artifactId") artifactId: String?,
         @FormParam("version") version: String?,
-    ): View {
-        val current = currentAdmin(request)
+    ): TemplateInstance {
+        val current = currentAdmin()
         version?.let {
             val apiName = name ?: artifactId ?: throw WebApplicationException(400)
             val api = JavadocApi(config, apiName, groupId ?: "", artifactId ?: "", version)
             apiDao.save(api)
-            apiDao.save(ApiEvent.add(current.emailAddress, api))
+            javabot.submitEvent(ApiEvent.add(current.emailAddress, api))
         }
 
-        return javadoc(request)
+        return javadoc()
     }
 
     @POST
     @Path("/deleteApi/{id}")
-    fun deleteApi(@Context request: HttpServletRequest, @PathParam("id") id: String): View {
-        currentAdmin(request)
+    fun deleteApi(@PathParam("id") id: String): TemplateInstance {
+        currentAdmin()
         apiDao.delete(ObjectId(id))
-        return javadoc(request)
+        return javadoc()
     }
 
     @POST
     @Path("/reloadApi/{id}")
-    fun reloadApi(@Context request: HttpServletRequest, @PathParam("id") id: String): View {
-        val current = currentAdmin(request)
-        apiDao.find(ObjectId(id))?.let { apiDao.save(ApiEvent.reload(current.emailAddress, it)) }
-        return javadoc(request)
+    fun reloadApi(@PathParam("id") id: String): TemplateInstance {
+        val current = currentAdmin()
+        apiDao.find(ObjectId(id))?.let {
+            javabot.submitEvent(ApiEvent.reload(current.emailAddress, it))
+        }
+        return javadoc()
     }
 }
