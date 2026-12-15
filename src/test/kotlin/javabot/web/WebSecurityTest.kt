@@ -12,6 +12,7 @@ import java.net.http.HttpRequest
 import java.net.http.HttpRequest.BodyPublishers
 import java.net.http.HttpResponse
 import java.net.http.HttpResponse.BodyHandlers
+import java.nio.file.Files
 import java.util.EnumSet
 import java.util.UUID
 import javabot.BaseTest
@@ -126,6 +127,13 @@ class WebSecurityTest : BaseTest() {
             assertFalse(response.contains("<artifactId>"), path)
         }
         assertTrue(rawGet("/javadoc//../pom.xml").startsWith("HTTP/1.1 404"))
+        val link = File(javadocFile.parentFile, "link.txt").toPath()
+        Files.createSymbolicLink(link, File("pom.xml").absoluteFile.toPath())
+        try {
+            assertTrue(rawGet("/javadoc/link.txt").startsWith("HTTP/1.1 404"))
+        } finally {
+            Files.delete(link)
+        }
         assertTrue(rawGet("/javadoc/").startsWith("HTTP/1.1 404"))
     }
 

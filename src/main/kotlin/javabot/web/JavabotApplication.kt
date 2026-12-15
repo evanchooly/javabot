@@ -11,7 +11,6 @@ import io.dropwizard.setup.Environment
 import io.dropwizard.views.ViewBundle
 import java.io.File
 import java.nio.file.Files
-import java.nio.file.Path
 import java.util.EnumSet
 import javabot.Javabot
 import javabot.JavabotConfig
@@ -95,15 +94,14 @@ class JavabotApplication @Inject constructor(var injector: Injector) :
             chain: FilterChain,
         ) {
             request as HttpServletRequest
-            val root = Path.of("javadoc")
-            val path =
-                File("javadoc", request.requestURI.split("/").drop(2).joinToString("/"))
-                    .toPath()
-                    .normalize()
+            // canonicalFile also follows symlinks, so a link cannot lead out of the folder
+            val root = File("javadoc").canonicalFile
+            val file =
+                File(root, request.requestURI.split("/").drop(2).joinToString("/")).canonicalFile
 
-            if (path.startsWith(root) && Files.isRegularFile(path)) {
+            if (file.startsWith(root) && file.isFile) {
                 response.outputStream.use { stream ->
-                    Files.copy(path, stream)
+                    Files.copy(file.toPath(), stream)
                     stream.flush()
                 }
             } else {
