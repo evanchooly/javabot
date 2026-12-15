@@ -1,5 +1,6 @@
 package javabot.admin
 
+import com.antwerkz.sofia.Sofia
 import io.quarkus.test.junit.QuarkusTest
 import jakarta.inject.Inject
 import javabot.BaseTest
@@ -9,6 +10,7 @@ import javabot.commands.EnableOperation
 import javabot.commands.ListOperations
 import javabot.operations.BotOperation
 import javabot.operations.StandardOperation
+import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Assumptions.assumeTrue
 import org.junit.jupiter.api.MethodOrderer.OrderAnnotation
@@ -60,6 +62,14 @@ class AdminOperationTest : BaseTest() {
         for ((key) in allOperations) {
             enableOperation.handleMessage(message("~admin enableOperation --name=${key}"))
         }
+    }
+
+    @Test
+    fun enableUnknownOperation() {
+        val responses =
+            enableOperation.handleMessage(message("~admin enableOperation --name=NoSuchOperation"))
+        assertEquals(1, responses.size)
+        assertEquals(Sofia.adminOperationNotEnabled("NoSuchOperation"), responses[0].value)
     }
 
     private fun findOperation(name: String): BotOperation? {

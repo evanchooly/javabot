@@ -123,6 +123,46 @@ class AddFactoidOperationTest : BaseTest() {
         assertEquals(Sofia.factoidUnknown("replace"), response[0].value)
     }
 
+    @ParameterizedTest
+    @MethodSource("replaceInput")
+    fun replaceLocked(text: String) {
+        addFactoidOperation.handleMessage(message("~replace is first entry"))
+        val factoid = factoidDao.getFactoid("replace")!!
+        factoid.locked = true
+        factoidDao.save(factoid)
+
+        var response =
+            addFactoidOperation.handleMessage(
+                message("~$text, replace is second entry", user = TEST_NON_ADMIN_USER)
+            )
+        assertEquals(
+            response.map { it.value },
+            listOf(Sofia.factoidLocked(TEST_NON_ADMIN_USER.nick)),
+        )
+        assertEquals(factoidDao.getFactoid("replace")!!.value, "first entry")
+
+        response = addFactoidOperation.handleMessage(message("~$text, replace is third entry"))
+        assertEquals(response.map { it.value }, listOf(OK))
+        assertEquals(factoidDao.getFactoid("replace")!!.value, "third entry")
+    }
+
+    @Test
+    fun replaceLogsOldValue() {
+        addFactoidOperation.handleMessage(message("~replace is first entry"))
+        addFactoidOperation.handleMessage(message("~no, replace is second entry"))
+        assertTrue(
+            changeDao.findLog(
+                Sofia.factoidChanged(
+                    TEST_USER.nick,
+                    "replace",
+                    "first entry",
+                    "second entry",
+                    TEST_CHANNEL.name,
+                )
+            )
+        )
+    }
+
     @Test
     fun rejectDuplicate() {
         // clear out factoid first

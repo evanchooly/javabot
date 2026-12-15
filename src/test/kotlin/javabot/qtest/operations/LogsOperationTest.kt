@@ -2,6 +2,7 @@ package javabot.qtest.operations
 
 import io.quarkus.test.junit.QuarkusTest
 import jakarta.inject.Inject
+import java.time.LocalDateTime
 import java.util.UUID
 import javabot.BaseTest
 import javabot.model.Logs
@@ -53,5 +54,31 @@ class LogsOperationTest : BaseTest() {
         val listSize = list.size
         assertEquals(1, listSize)
         assertTrue(list[0].value.contains(uuid))
+    }
+
+    @Test
+    fun limitsToNewestLogsOldestFirst() {
+        val start = LocalDateTime.now().minusHours(1)
+        datastore.save(
+            (1..201).map {
+                Logs(
+                    TEST_USER.nick,
+                    "entry $it.",
+                    Type.MESSAGE,
+                    TEST_CHANNEL.name,
+                    start.plusSeconds(it.toLong()),
+                )
+            }
+        )
+
+        val all = operation.handleMessage(message("~logs"))
+        assertEquals(200, all.size)
+        assertTrue(all.first().value.endsWith("entry 2."))
+        assertTrue(all.last().value.endsWith("entry 201."))
+
+        val forNick = operation.handleMessage(message("~logs ${TEST_USER.nick}"))
+        assertEquals(50, forNick.size)
+        assertTrue(forNick.first().value.endsWith("entry 152."))
+        assertTrue(forNick.last().value.endsWith("entry 201."))
     }
 }
