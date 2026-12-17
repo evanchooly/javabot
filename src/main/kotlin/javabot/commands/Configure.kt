@@ -40,7 +40,7 @@ class Configure @Inject constructor(bot: Javabot, adminDao: AdminDao, var config
                     )
                 } catch (e: ReflectiveOperationException) {
                     responses.add(Message(event.user, e.message!!))
-                } catch (e: NumberFormatException) {
+                } catch (e: IllegalArgumentException) {
                     responses.add(Message(event.user, e.message!!))
                 }
             } catch (e: NoSuchMethodException) {
