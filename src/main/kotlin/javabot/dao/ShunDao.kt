@@ -35,6 +35,7 @@ class ShunDao @Inject constructor(ds: Datastore) : BaseDao<Shun>(ds, Shun::class
         if (shun == null) {
             shun = Shun()
             shun.nick = nick.uppercase(Locale.getDefault())
+            shun.upperNick = shun.nick
             shun.expiry = until
             save(shun)
         }

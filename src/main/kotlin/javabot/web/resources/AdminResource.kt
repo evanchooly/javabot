@@ -174,20 +174,35 @@ constructor(
     @POST
     @Path("/add")
     fun addAdmin(
+        @FormParam("id") id: String?,
         @FormParam("ircName") ircName: String,
         @FormParam("hostName") hostName: String,
         @FormParam("emailAddress") emailAddress: String,
     ): TemplateInstance {
-        currentAdmin()
-        var admin: Admin? = adminDao.getAdminByEmailAddress(emailAddress)
+        val current = currentAdmin()
+        val sameEmail = adminDao.getAdminByEmailAddress(emailAddress)
+        val admin =
+            if (id.isNullOrEmpty()) {
+                sameEmail
+            } else {
+                adminDao.find(ObjectId(id)) ?: throw WebApplicationException(404)
+            }
+        // whoever can change an owner's email can log in as that owner
+        if (admin?.botOwner == true && !current.botOwner) throw WebApplicationException(403)
+        // a typo in your own email would lock you out
+        if (admin?.id == current.id && emailAddress != current.emailAddress) {
+            throw WebApplicationException(400)
+        }
+        // the email decides who is logged in, and the unique index may not exist
+        if (sameEmail != null && sameEmail.id != admin?.id) throw WebApplicationException(409)
         if (admin == null) {
-            admin = Admin(ircName, emailAddress, hostName, true)
+            adminDao.create(ircName, emailAddress, hostName)
         } else {
             admin.ircName = ircName
             admin.hostName = hostName
             admin.emailAddress = emailAddress
+            adminDao.save(admin)
         }
-        adminDao.save(admin)
         return index()
     }
 

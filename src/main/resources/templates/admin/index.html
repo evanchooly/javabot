@@ -1,4 +1,5 @@
 <form action="/admin/add" method="POST">
+    <input type="hidden" name="id" value="{editing.id ?: ''}">
     <table class="form">
         <tr class="topRow">
             <td><label for="irc">{sofia.ircName(null)}</label></td>

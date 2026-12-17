@@ -108,7 +108,21 @@ constructor(
     }
 
     fun setUpThreads() {
-        eventHandler.scheduleAtFixedRate({ this.joinChannels() }, 1, 5, TimeUnit.SECONDS)
+        eventHandler.scheduleAtFixedRate(
+            {
+                // the scheduler cancels a job that throws
+                try {
+                    joinChannels()
+                } catch (e: InterruptedException) {
+                    throw e
+                } catch (e: Exception) {
+                    LOG.error(e.message, e)
+                }
+            },
+            1,
+            5,
+            TimeUnit.SECONDS,
+        )
     }
 
     fun submitEvent(event: AdminEvent) {
@@ -314,9 +328,11 @@ constructor(
                     .lowercase(Locale.getDefault())
                     .startsWith("${nick}'s".lowercase(Locale.getDefault())))
         ) {
-            responses.add(
-                Message(message.channel, message.user, Sofia.unhandledMessage(message.user.nick))
-            )
+            val reply =
+                if (!message.tell && message.value.startsWith("tell "))
+                    Sofia.factoidTellSyntax(message.user.nick)
+                else Sofia.unhandledMessage(message.user.nick)
+            responses.add(Message(message.channel, message.user, reply))
         }
         return responses
     }

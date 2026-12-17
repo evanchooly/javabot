@@ -1,10 +1,14 @@
 package javabot.qtest.operations
 
 import com.antwerkz.sofia.Sofia
+import dev.morphia.UpdateOptions
+import dev.morphia.query.filters.Filters.eq
+import dev.morphia.query.updates.UpdateOperators.set
 import io.quarkus.test.junit.QuarkusTest
 import jakarta.inject.Inject
 import java.time.ZoneOffset
 import java.util.Arrays
+import java.util.concurrent.CompletableFuture
 import java.util.stream.Stream
 import javabot.BaseTest
 import javabot.dao.FactoidDao
@@ -119,6 +123,23 @@ class GetFactoidOperationTest : BaseTest() {
         )
         assertNotNull(factoidDao.getFactoid("api")?.lastUsed)
         assertEquals(1, factoidDao.getFactoid("api")?.usage)
+    }
+
+    @Test
+    fun showingFactoidKeepsConcurrentLock() {
+        fun setLocked(locked: Boolean) =
+            factoidDao
+                .getQuery()
+                .filter(eq("upperName", "API"))
+                .update(UpdateOptions(), set("locked", locked))
+        repeat(300) {
+            setLocked(false)
+            val pending = CompletableFuture.runAsync { operation.handleMessage(message("~api")) }
+            setLocked(true)
+            pending.join()
+            assertTrue(factoidDao.getFactoid("api")!!.locked, "showing the factoid undid the lock")
+        }
+        assertEquals(300, factoidDao.getFactoid("api")!!.usage)
     }
 
     @Test
