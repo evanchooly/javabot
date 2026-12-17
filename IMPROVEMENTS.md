@@ -25,39 +25,37 @@ Maven build.
 - [ ] README build/setup instructions are manual and multi-step (install mongo,
       manually download JDK javadoc zip, copy sample properties) — a setup
       script or `docker-compose` based dev flow would reduce onboarding friction.
-- [ ] README and `javabot-sample.yml` still describe the Dropwizard website:
-      `javabot.yml` is no longer read, the port is 8080 rather than 8081, and the
-      login settings are now environment variables (see
-      `javabot-sample.properties`). Delete the sample file, update the README,
-      and remove the `javabot.yml` check in `Javabot.startWebApp()`. Also check
-      that `mvn exec:java` still starts the bot under Quarkus.
+- [x] README and `javabot-sample.yml` still described the Dropwizard website —
+      the sample file and the `javabot.yml` check are gone and the README is
+      updated.
+- [ ] Check that `mvn exec:java`, as described in the README, still starts the
+      bot under Quarkus.
 
 ## Dependencies — outdated / abandoned libraries
 - [ ] `org.twitter4j:twitter4j-core:4.1.2` — Twitter API v1.1 support is
       largely dead since X/Twitter's API changes, and `TwitterService.kt` still
       calls it (`v1()`). It only runs when all four Twitter keys are set; verify
       that it still works, or drop the feature.
-- [ ] `com.rosaloves:bitlyj:2.0.0` — confirmed dead: nothing imports it, and
-      `net.thauvin.erik:bitly-shorten` does the work. Remove it.
+- [x] `com.rosaloves:bitlyj:2.0.0` — removed; `net.thauvin.erik:bitly-shorten`
+      does the work.
 - [ ] `net.htmlparser.jericho:jericho-html:3.4` — unmaintained since ~2015 and
-      now only used by the web view tests. Give it `test` scope, or move those
-      tests to `jsoup` and remove it.
+      now `test` scope, only used by the web view tests. Move those tests to
+      `jsoup` and remove it.
 - [x] `org.brickred:socialauth` / `socialauth-filter` — removed in #708; login
       now uses Quarkus OIDC.
-- [ ] `ca.grimoire.maven:maven-utils:2.0` — confirmed unused. Remove it.
-- [ ] `commons-collections:commons-collections:3.2.2` — the legacy artifact.
-      Nothing in the source imports it. Remove it.
+- [x] `ca.grimoire.maven:maven-utils:2.0` — removed, unused.
+- [x] `commons-collections:commons-collections:3.2.2` — removed, unused.
 - [x] `org.reflections:reflections` — removed in #708; operations are now found
       through CDI.
 - [ ] `org.pircbotx:pircbotx:2.3-SNAPSHOT` — depending on an unreleased
       SNAPSHOT of the core IRC library long-term is risky. The jar in `lib/`
       (see Repository hygiene) makes builds repeatable but not auditable: pin it
       to a known commit with the source available.
-- [ ] More dependencies that nothing in the source uses: `zt-exec`,
+- [x] More dependencies that nothing in the source used: `zt-exec`,
       `google-api-services-youtube`, `kotlinx-coroutines-core`,
       `maven-javadoc-plugin`, `asm-tree`, `logback-access`, `jaxb-api`,
-      `activation`, `xz` and the two `selenium` drivers. Remove them one at a
-      time and start the bot after each, in case a library needs one at runtime.
+      `activation`, `xz`, `joda-time` and the two `selenium` drivers — removed.
+      Guava and `commons-text`, which some of them pulled in, are now declared.
 
 ## Build / project structure
 - [x] `pom.xml` disables the `default-compile`/`default-testCompile` Maven
@@ -131,8 +129,7 @@ Maven build.
       `Javabot.submitEvent` doesn't catch it and the event is never marked as
       failed.
 - [ ] Open TODOs: `KarmaOperation.kt:70` (the "tell" case is already handled a few
-      lines above, so the comment can probably go) and `TimezonesUS.kt:3` (moot:
-      nothing uses `operations/time/`, so delete the package). The old
+      lines above, so the comment can probably go). The old
       `AdminResource` TODO is gone; an unknown channel now shows the home page.
 - [ ] SpotBugs runs in CI (`-Dcode-audits`) but checks nothing here: the parent
       POM limits it to `com.github.spotbugs.spotbugs.*`
@@ -150,9 +147,7 @@ Maven build.
 - [x] No visible dedicated "tests pass" gate — checked: the shared workflows run
       `mvn install` with the tests, and since #708 the tests really run (before
       that, CI skipped all of them). Coverage is not enforced; see below.
-- [ ] `jacoco.version` is a dead property: neither this `pom.xml` nor the parent
-      configures `jacoco-maven-plugin`. Remove it, or add coverage reporting.
-      `critter.version` is unused too.
+- [x] `jacoco.version` and `critter.version` were dead properties — removed.
 
 ## Security / secrets
 - [x] `javabot-sample.properties` only has empty placeholders for secrets, and

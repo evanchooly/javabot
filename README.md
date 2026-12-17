@@ -25,8 +25,7 @@ To build and test Javabot, you'll need to do a few things.
    (Note that if you're on Windows, you may need to add network translation to handle port 27017; see `images/nat
    .png` for how this would look in VirtualBox.)
 
-1. Copy `javabot-sample.properties` to `javabot.properties` and update any properties as needed.  If you want to run the web application
- as well, copy `javabot-sample.yml` to `javabot.yml` and adjust as necessary. 
+1. Copy `javabot-sample.properties` to `javabot.properties` and update any properties as needed.
 
 1. Start mongodb; one example command, which will locate the data files in the
    current directory, is this:  
@@ -64,8 +63,8 @@ resolve after running `mvn compile` at least once, then open up the javabot.iml 
       <excludeFolder url="file://$MODULE_DIR$/target" />
     </content>
 
-To test the web application aspects, you need to copy the `javabot-sample.yml` to `javabot.yml`; this will put the
-web container on port 8081 by default.
+The web application starts with the bot, on port 8080. Admin login needs the environment variables listed at the end of
+`javabot-sample.properties`. To run only the IRC bot, set `start.web.app=false` in `javabot.properties`.
 
 Testing on a Live Server
 ------

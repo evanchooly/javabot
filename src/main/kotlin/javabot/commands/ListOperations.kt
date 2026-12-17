@@ -7,7 +7,7 @@ import javabot.Javabot
 import javabot.Message
 import javabot.dao.AdminDao
 import javabot.dao.ConfigDao
-import org.apache.commons.lang.StringUtils
+import org.apache.commons.lang3.StringUtils
 
 @Singleton
 class ListOperations

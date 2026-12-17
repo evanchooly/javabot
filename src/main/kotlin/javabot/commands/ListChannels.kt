@@ -9,7 +9,7 @@ import javabot.Message
 import javabot.dao.AdminDao
 import javabot.dao.ChannelDao
 import javabot.dao.util.QueryParam
-import org.apache.commons.lang.StringUtils
+import org.apache.commons.lang3.StringUtils
 
 @Singleton
 class ListChannels

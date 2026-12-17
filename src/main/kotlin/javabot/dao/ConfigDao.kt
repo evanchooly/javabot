@@ -9,7 +9,6 @@ import jakarta.inject.Singleton
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.TimeUnit.SECONDS
 import javabot.JavabotConfig
-import javabot.database.UpgradeScript
 import javabot.model.Config
 import javabot.model.Logs
 import javabot.model.Persistent
@@ -24,11 +23,8 @@ constructor(
     ds: Datastore,
     var javabotConfig: JavabotConfig,
     private val operations: Instance<BotOperation>,
-    private val upgradeScripts: Instance<UpgradeScript>,
 ) : BaseDao<Config>(ds, Config::class.java) {
     fun listOperations(): List<BotOperation> = operations.toList()
-
-    fun listUpgradeScripts(): List<UpgradeScript> = upgradeScripts.toList()
 
     fun get(): Config {
         var config: Config? = ds.find(Config::class.java).first()
