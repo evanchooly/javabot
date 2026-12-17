@@ -1,15 +1,19 @@
 package javabot.qtest.operations
 
 import com.antwerkz.sofia.Sofia
+import dev.morphia.query.filters.Filters.eq
 import io.quarkus.test.junit.QuarkusTest
 import jakarta.inject.Inject
 import java.lang.String.format
 import java.util.Date
+import java.util.concurrent.Callable
+import java.util.concurrent.Executors
 import java.util.stream.Stream
 import javabot.BaseTest
 import javabot.dao.KarmaDao
 import javabot.dao.NickServDao
 import javabot.dao.util.EntityNotFoundException
+import javabot.model.JavabotUser
 import javabot.operations.KarmaOperation
 import javabot.registerIrcUser
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -222,6 +226,48 @@ class KarmaOperationTest : BaseTest() {
         val karma = getKarma(target) + 1
         val response = operation.handleMessage(message("~${target}++"))
         assertEquals(Sofia.karmaOthersValue(target, karma, TEST_USER.nick), response[0].value)
+    }
+
+    @Test
+    fun concurrentVotes() {
+        val pool = Executors.newFixedThreadPool(10)
+        try {
+            for (round in 1..20) {
+                val target = "race ${Date().time} $round"
+                val votes = List(20) { Callable { operation.handleMessage(message("~$target++")) } }
+                val replies = pool.invokeAll(votes).map { it.get().single().value }
+
+                assertEquals(
+                    (1..20).map { Sofia.karmaOthersValue(target, it, TEST_USER.nick) }.toSet(),
+                    replies.toSet(),
+                )
+                assertEquals(20, getKarma(target))
+                assertEquals(
+                    1,
+                    karmaDao.getQuery().filter(eq("upperName", target.uppercase())).count(),
+                )
+                deleteKarma(target)
+            }
+        } finally {
+            pool.shutdown()
+        }
+    }
+
+    @Test
+    fun laterVoterIsCredited() {
+        val target = "Voted ${Date().time}"
+        val second = JavabotUser("second", "second", "localhost")
+        operation.handleMessage(message("~$target++"))
+        val firstVote = karmaDao.find(target)!!.updated!!
+        Thread.sleep(5)
+        operation.handleMessage(message("~${target.lowercase()}++", user = second))
+
+        assertTrue(changeDao.findLog(Sofia.karmaChanged(second.nick, target, 2, TEST_CHANNEL.name)))
+        val karma = karmaDao.find(target)!!
+        assertEquals(second.nick, karma.userName)
+        assertEquals(target, karma.name)
+        assertTrue(karma.updated!!.isAfter(firstVote))
+        deleteKarma(target)
     }
 
     @Test
