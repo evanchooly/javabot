@@ -118,7 +118,7 @@ constructor(
                 try {
                     joinChannels()
                 } catch (e: InterruptedException) {
-                    Thread.currentThread().interrupt()
+                    throw e
                 } catch (e: Exception) {
                     LOG.error(e.message, e)
                 }

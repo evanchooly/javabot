@@ -4,14 +4,15 @@ import com.jayway.awaitility.Awaitility
 import io.quarkus.test.junit.QuarkusTest
 import java.util.concurrent.TimeUnit.SECONDS
 import java.util.concurrent.atomic.AtomicInteger
+import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 
 @QuarkusTest
 class JoinChannelsJobTest : BaseTest() {
     @Test
-    fun oneFailureDoesNotStopTheJob() {
+    fun onlyAnInterruptStopsTheJob() {
         val runs = AtomicInteger()
-        val failsOnce =
+        val failingBot =
             object :
                 Javabot(
                     bot.eventInjector,
@@ -25,12 +26,15 @@ class JoinChannelsJobTest : BaseTest() {
                     bot.javabotConfig,
                 ) {
                 override fun joinChannels() {
-                    check(runs.incrementAndGet() > 1) { "first run fails" }
+                    if (runs.incrementAndGet() == 1) error("first run fails")
+                    throw InterruptedException()
                 }
             }
 
-        failsOnce.setUpThreads()
+        failingBot.setUpThreads()
 
-        Awaitility.await().atMost(15, SECONDS).until<Boolean> { runs.get() > 1 }
+        Awaitility.await().atMost(15, SECONDS).until<Boolean> { runs.get() == 2 }
+        Thread.sleep(6000) // longer than the 5 seconds between runs
+        assertEquals(2, runs.get())
     }
 }
