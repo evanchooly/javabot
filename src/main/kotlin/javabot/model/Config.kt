@@ -15,7 +15,8 @@ class Config : Serializable, Persistent {
 
     var port = 6667
 
-    var historyLength = 12
+    /** Months to keep the logs; 0 keeps them forever. */
+    var historyLength = 0
 
     var trigger = "~"
 
