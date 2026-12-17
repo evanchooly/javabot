@@ -10,7 +10,11 @@ require 'fileutils'
 
 def backup(collection)
   puts "Backing up #{collection} to #{@dir}"
-  %x( mongodump -d #{@db} -c #{collection} -o #{@dir})
+  unless system('mongodump', '-d', @db, '-c', collection, '-o', @dir)
+    # A partial dump left here would count as one of the backups cleanup keeps
+    FileUtils.rm_rf(@dir)
+    abort "Backing up #{collection} failed; older backups were left alone"
+  end
 end
 
 def export(*collections)
@@ -32,9 +36,9 @@ def cleanup
 end
 
 def prep
-  unless Dir.exists?(@dir)
-    FileUtils.mkdir_p(@dir)
-  end
+  FileUtils.mkdir_p(@backupRoot)
+  # Fails if the directory exists, so a failed run never deletes an earlier backup
+  Dir.mkdir(@dir)
 end
 
 prep
@@ -49,8 +53,10 @@ backup 'events'
 backup 'factoids'
 backup 'fields'
 backup 'karma'
+backup 'links'
 backup 'logs'
 backup 'methods'
+backup 'nickserv'
 backup 'registrations'
 backup 'shuns'
 
