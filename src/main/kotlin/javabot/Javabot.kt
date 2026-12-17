@@ -4,13 +4,11 @@ import com.antwerkz.sofia.Sofia
 import io.quarkus.runtime.Quarkus
 import jakarta.inject.Inject
 import jakarta.inject.Singleton
-import java.io.File
 import java.time.LocalDateTime
 import java.util.ArrayList
 import java.util.Locale
 import java.util.SortedMap
 import java.util.TreeMap
-import java.util.TreeSet
 import java.util.concurrent.ArrayBlockingQueue
 import java.util.concurrent.Executors
 import java.util.concurrent.ThreadPoolExecutor
@@ -105,7 +103,6 @@ constructor(
     open fun start() {
         enableOperations()
         setUpThreads()
-        applyUpgradeScripts()
         connect()
         startWebApp()
     }
@@ -198,27 +195,10 @@ constructor(
 
     fun startWebApp() {
         if (javabotConfig.startWebApp()) {
-            if (File("javabot.yml").exists()) {
-                try {
-                    Sofia.logWebappStarting()
-                    // Quarkus handles application startup automatically
-                    // The JavabotApplication @Observes StartupEvent will be triggered
-                    LOG.info("Web app configuration found. Quarkus will start the web application.")
-                } catch (e: Exception) {
-                    throw RuntimeException(e.message, e)
-                }
-            } else {
-                println(Sofia.configurationWebMissingFile())
-            }
+            Sofia.logWebappStarting()
         } else {
             Sofia.logWebappNotStarting()
         }
-    }
-
-    protected fun applyUpgradeScripts() {
-        val set = TreeSet(ScriptComparator())
-        set.addAll(configDao.listUpgradeScripts())
-        set.forEach { it.execute() }
     }
 
     fun getAllOperations(): SortedMap<String, BotOperation> {

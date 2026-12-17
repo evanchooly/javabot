@@ -3,14 +3,8 @@ package javabot.model
 import jakarta.inject.Inject
 import java.io.File
 import java.io.FileOutputStream
-import java.io.IOException
 import java.io.StringWriter
 import java.net.URI
-import java.nio.file.FileVisitResult
-import java.nio.file.Files
-import java.nio.file.Path
-import java.nio.file.SimpleFileVisitor
-import java.nio.file.attribute.BasicFileAttributes
 import javabot.JavabotConfig
 import javabot.dao.AdminDao
 import javabot.dao.ApiDao
@@ -141,35 +135,4 @@ fun URI.download(): File {
         }
     }
     return file
-}
-
-fun File.deleteTree() {
-    if (exists()) {
-        if (isDirectory) {
-            Files.walkFileTree(
-                toPath(),
-                object : SimpleFileVisitor<Path>() {
-                    override fun visitFile(
-                        file: Path,
-                        attrs: BasicFileAttributes,
-                    ): FileVisitResult {
-                        Files.delete(file)
-                        return FileVisitResult.CONTINUE
-                    }
-
-                    override fun postVisitDirectory(dir: Path, e: IOException?): FileVisitResult {
-                        if (e == null) {
-                            Files.delete(dir)
-                            return FileVisitResult.CONTINUE
-                        } else {
-                            // directory iteration failed
-                            throw e
-                        }
-                    }
-                },
-            )
-        } else {
-            throw RuntimeException("deleteTree() can only be called on directories:  ${this}")
-        }
-    }
 }

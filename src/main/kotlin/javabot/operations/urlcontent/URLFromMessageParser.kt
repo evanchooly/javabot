@@ -5,8 +5,8 @@ import java.net.URI
 import java.net.URL
 import java.util.ArrayList
 import java.util.stream.Collectors
-import org.apache.commons.lang.StringUtils.isBlank
 import org.apache.commons.lang3.ArrayUtils
+import org.apache.commons.lang3.StringUtils.isBlank
 
 @Singleton
 class URLFromMessageParser {
