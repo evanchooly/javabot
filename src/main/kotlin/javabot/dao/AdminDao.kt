@@ -4,7 +4,6 @@ import dev.morphia.Datastore
 import dev.morphia.query.FindOptions
 import dev.morphia.query.Sort
 import dev.morphia.query.filters.Filters.eq
-import dev.morphia.query.filters.Filters.or
 import io.quarkus.arc.Unremovable
 import jakarta.inject.Inject
 import jakarta.inject.Singleton
@@ -25,10 +24,17 @@ class AdminDao @Inject constructor(ds: Datastore, var configDao: ConfigDao) :
     fun getAdmin(ircName: String, hostName: String) =
         ds.find(Admin::class.java).filter(eq("ircName", ircName), eq("hostName", hostName)).first()
 
-    fun getAdmin(user: JavabotUser) =
-        ds.find(Admin::class.java)
-            .filter(or(eq("ircName", user.nick), eq("emailAddress", user.userName)))
-            .first()
+    /**
+     * Matches on the cloak alone (`about/java/cheeser`): the IRC network ties it to one account,
+     * while users choose their own nick and login.
+     */
+    fun getAdmin(user: JavabotUser): Admin? {
+        val cloak = cloak(user.hostmask) ?: return null
+        return findAll().firstOrNull { cloak(it.hostName).equals(cloak, true) }
+    }
+
+    /** Accepts a bare cloak or a full `nick!login@cloak`. Only a cloak can contain a slash. */
+    private fun cloak(host: String) = host.substringAfterLast("@").trim().takeIf { "/" in it }
 
     fun getAdminByEmailAddress(email: String) =
         ds.find(Admin::class.java).filter(eq("emailAddress", email)).first()

@@ -99,7 +99,7 @@ class ApiEvent : AdminEvent {
     override fun add() {
         api?.let {
             apiDao.save(it)
-            val admin = adminDao.getAdmin(JavabotUser(requestedBy, requestedBy, ""))
+            val admin = adminDao.getAdminByEmailAddress(requestedBy)
             if (admin != null) {
                 val user = JavabotUser(admin.ircName, admin.emailAddress, admin.hostName)
 
