@@ -23,18 +23,20 @@ class ConfigDaoTest : BaseServiceTest() {
     fun changingHistoryLengthUpdatesLogExpiry() {
         val original = configDao.get().historyLength
         try {
-            for (months in listOf(original + 1, original + 2)) {
+            for (months in listOf(original + 1, 801)) {
                 setHistoryLength(months)
                 assertEquals(DAYS.toSeconds(months * 31L), logExpiry())
             }
 
-            val response =
-                configure.handleMessage(
-                    message("~admin configure --property=historyLength --value=0")
-                )
-            assertEquals("History length must be greater than 0.", response[0].value)
-            assertEquals(original + 2, configDao.get().historyLength)
-            assertEquals(DAYS.toSeconds((original + 2) * 31L), logExpiry())
+            for (months in listOf(0, 802)) {
+                val response =
+                    configure.handleMessage(
+                        message("~admin configure --property=historyLength --value=$months")
+                    )
+                assertEquals("History length must be between 1 and 801 months.", response[0].value)
+                assertEquals(801, configDao.get().historyLength)
+                assertEquals(DAYS.toSeconds(801 * 31L), logExpiry())
+            }
         } finally {
             setHistoryLength(original)
         }

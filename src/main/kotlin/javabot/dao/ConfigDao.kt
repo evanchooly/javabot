@@ -14,7 +14,6 @@ import javabot.model.Logs
 import javabot.model.Persistent
 import javabot.operations.BotOperation
 import org.bson.Document
-import org.slf4j.LoggerFactory
 
 @Singleton
 class ConfigDao
@@ -54,8 +53,8 @@ constructor(
         if (entity is Config) {
             val old = find(entity.id)
             if (old != null && old.historyLength != entity.historyLength) {
-                // an expiry of 0 would delete every log
-                require(entity.historyLength > 0) { Sofia.historyLength() }
+                // 0 would delete every log; MongoDB can't store an expiry over 801 months
+                require(entity.historyLength in 1..801) { Sofia.historyLength() }
                 updateHistoryIndex(entity.historyLength)
             }
         }
@@ -73,14 +72,6 @@ constructor(
         val options = IndexOptions()
         options.expireAfter(TimeUnit.DAYS.toSeconds(historyLength * 31L), SECONDS)
         options.background(java.lang.Boolean.TRUE)
-        try {
-            collection.createIndex(Document("updated", 1), options)
-        } catch (e: Exception) {
-            LOG.error(e.message, e)
-        }
-    }
-
-    companion object {
-        private val LOG = LoggerFactory.getLogger(ConfigDao::class.java)
+        collection.createIndex(Document("updated", 1), options)
     }
 }
