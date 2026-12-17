@@ -40,7 +40,7 @@ class AdminDao @Inject constructor(ds: Datastore, var configDao: ConfigDao) :
         ds.find(Admin::class.java).filter(eq("emailAddress", email)).first()
 
     fun create(ircName: String, userName: String, hostName: String): Admin {
-        val admin = Admin(ircName, userName, hostName, findAll().isEmpty())
+        val admin = Admin(ircName, userName, hostName, findAll().none { it.botOwner })
 
         save(admin)
 
