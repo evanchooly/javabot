@@ -1,6 +1,7 @@
 package javabot.web
 
 import com.sun.net.httpserver.HttpServer
+import dev.morphia.query.filters.Filters.eq
 import io.quarkus.test.common.QuarkusTestResource
 import io.quarkus.test.common.QuarkusTestResourceLifecycleManager
 import io.quarkus.test.common.http.TestHTTPResource
@@ -20,6 +21,7 @@ import java.security.interfaces.RSAPublicKey
 import java.util.Base64
 import javabot.BaseTest
 import javabot.model.Admin
+import javabot.model.Factoid
 import org.bson.types.ObjectId
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -83,6 +85,37 @@ class LoginTest : BaseTest() {
             assertTrue(adminDao.find(added.id)!!.botOwner, "a new email must keep the owner")
         } finally {
             emails.forEach { adminDao.delete(adminDao.getAdminByEmailAddress(it)) }
+        }
+    }
+
+    @Test
+    fun onlyAdminsCanToggleAFactoidLock() {
+        val factoid = Factoid("lock icon", "value", "someone")
+        datastore.save(factoid)
+        val path = "/admin/toggleLock/${factoid.id}"
+        fun locked() =
+            datastore.find(Factoid::class.java).filter(eq("_id", factoid.id)).first()!!.locked
+        try {
+            val admin = login(BOT_EMAIL)
+            assertEquals(405, admin.request("GET", path).statusCode())
+            assertEquals(403, login("visitor@example.com").request("POST", path).statusCode())
+            assertEquals(302, newClient().request("POST", path).statusCode())
+            assertFalse(locked())
+
+            for (expected in listOf(true, false)) {
+                val response = admin.request("POST", path)
+                assertEquals(200, response.statusCode())
+                assertEquals("$expected", response.body())
+                assertEquals(expected, locked())
+            }
+
+            for (id in listOf("nonsense", ObjectId().toString())) {
+                assertEquals(404, admin.request("POST", "/admin/toggleLock/$id").statusCode(), id)
+            }
+            val link = """<a id="${factoid.id}""""
+            assertTrue(admin.request("GET", "/factoids?name=lock%20icon").body().contains(link))
+        } finally {
+            datastore.delete(factoid)
         }
     }
 

@@ -22,6 +22,7 @@ import java.util.regex.PatternSyntaxException
 import javabot.dao.util.QueryParam
 import javabot.model.Factoid
 import javabot.model.Persistent
+import org.bson.types.ObjectId
 
 @Singleton
 class FactoidDao
@@ -97,6 +98,12 @@ constructor(ds: Datastore, var changeDao: ChangeDao, var configDao: ConfigDao) :
         ds.find(Factoid::class.java)
             .filter(eq("_id", factoid.id))
             .update(UpdateOptions(), inc("usage"))
+    }
+
+    fun setLocked(id: ObjectId?, locked: Boolean) {
+        ds.find(Factoid::class.java)
+            .filter(eq("_id", id))
+            .update(UpdateOptions(), set("locked", locked))
     }
 
     fun count(): Long {
