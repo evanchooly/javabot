@@ -31,7 +31,6 @@ import javabot.model.State
 import javabot.operations.BotOperation
 import javabot.operations.OperationComparator
 import javabot.operations.StandardOperation
-import javabot.operations.throttle.NickServViolationException
 import javabot.operations.throttle.Throttler
 import org.aeonbits.owner.ConfigFactory
 import org.slf4j.Logger
@@ -262,16 +261,12 @@ constructor(
                 !shunDao.isShunned(sender.nick) &&
                 (message.channel != null || isOnCommonChannel(message.user))
         ) {
-            try {
-                if (message.triggered) {
-                    if (throttler.isThrottled(message.user) && !adminDao.isAdmin(message.user)) {
-                        privateMessageUser(sender, Sofia.throttledUser())
-                    } else {
-                        responses.addAll(getResponses(message))
-                    }
+            if (message.triggered) {
+                if (throttler.isThrottled(message.user) && !adminDao.isAdmin(message.user)) {
+                    privateMessageUser(sender, Sofia.throttledUser())
+                } else {
+                    responses.addAll(getResponses(message))
                 }
-            } catch (e: NickServViolationException) {
-                privateMessageUser(message.user, e.message!!)
             }
             if (responses.isEmpty()) {
                 responses.addAll(getChannelResponses(message))

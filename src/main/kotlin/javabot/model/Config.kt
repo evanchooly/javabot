@@ -29,8 +29,6 @@ class Config : Serializable, Persistent {
 
     var throttleThreshold = 5
 
-    var minimumNickServAge = 14
-
     constructor() {}
 
     constructor(
@@ -57,7 +55,7 @@ class Config : Serializable, Persistent {
 
     override fun toString(): String {
         return "Config{server='$server', url='$url', port=$port, historyLength=$historyLength, trigger='$trigger', nick='$nick', " +
-            "schemaVersion=$schemaVersion, throttleThreshold=$throttleThreshold, mininumNickServAge=$minimumNickServAge, " +
+            "schemaVersion=$schemaVersion, throttleThreshold=$throttleThreshold, " +
             "operations=$operations}"
     }
 }

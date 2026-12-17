@@ -117,7 +117,6 @@ constructor(
         @FormParam("nick") nick: String,
         @FormParam("password") password: String,
         @FormParam("throttleThreshold") throttleThreshold: Int,
-        @FormParam("minimumNickServAge") minimumNickServAge: Int,
     ): TemplateInstance {
         currentAdmin()
         val config = configDao.get()
@@ -129,7 +128,6 @@ constructor(
         config.nick = nick
         config.password = password
         config.throttleThreshold = throttleThreshold
-        config.minimumNickServAge = minimumNickServAge
         configDao.save(config)
         return templateService.createConfigurationView(currentUser.sessionToken)
     }

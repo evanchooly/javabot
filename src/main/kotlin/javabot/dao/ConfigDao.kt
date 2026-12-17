@@ -1,5 +1,6 @@
 package javabot.dao
 
+import com.antwerkz.sofia.Sofia
 import com.mongodb.client.model.IndexOptions
 import dev.morphia.Datastore
 import jakarta.enterprise.inject.Instance
@@ -11,6 +12,7 @@ import javabot.JavabotConfig
 import javabot.database.UpgradeScript
 import javabot.model.Config
 import javabot.model.Logs
+import javabot.model.Persistent
 import javabot.operations.BotOperation
 import org.bson.Document
 import org.slf4j.LoggerFactory
@@ -52,17 +54,17 @@ constructor(
         return config
     }
 
-    /*
-        override fun save(entity: Persistent) {
-            if (entity is Config && entity.id != null) {
-                val old = get()
-                if (old.historyLength != entity.historyLength) {
-                    updateHistoryIndex(entity.historyLength)
-                }
+    override fun save(entity: Persistent) {
+        if (entity is Config) {
+            val old = find(entity.id)
+            if (old != null && old.historyLength != entity.historyLength) {
+                // an expiry of 0 would delete every log
+                require(entity.historyLength > 0) { Sofia.historyLength() }
+                updateHistoryIndex(entity.historyLength)
             }
-            super.save(entity)
         }
-    */
+        super.save(entity)
+    }
 
     private fun updateHistoryIndex(historyLength: Int) {
         val collection = ds.getCollection(Logs::class.java)
@@ -73,7 +75,7 @@ constructor(
         }
 
         val options = IndexOptions()
-        options.expireAfter(TimeUnit.DAYS.toSeconds((historyLength * 31).toLong()), SECONDS)
+        options.expireAfter(TimeUnit.DAYS.toSeconds(historyLength * 31L), SECONDS)
         options.background(java.lang.Boolean.TRUE)
         try {
             collection.createIndex(Document("updated", 1), options)
