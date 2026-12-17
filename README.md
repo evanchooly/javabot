@@ -63,8 +63,9 @@ resolve after running `mvn compile` at least once, then open up the javabot.iml 
       <excludeFolder url="file://$MODULE_DIR$/target" />
     </content>
 
-The web application starts with the bot, on port 8080. Admin login needs the environment variables listed at the end of
-`javabot-sample.properties`. To run only the IRC bot, set `start.web.app=false` in `javabot.properties`.
+The web application starts with the bot, on port 8080. The bot does not start without the environment variables listed at
+the end of `javabot-sample.properties`. To run only the IRC bot, without them, set `start.web.app=false` in
+`javabot.properties`.
 
 Testing on a Live Server
 ------
