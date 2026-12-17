@@ -4,14 +4,12 @@ import io.quarkus.test.junit.QuarkusTest
 import jakarta.inject.Inject
 import java.io.IOException
 import java.net.URI
-import java.time.Duration
 import java.util.stream.Stream
 import javabot.BaseTest
 import javabot.Message
 import javabot.operations.URLTitleOperation
 import javabot.operations.urlcontent.URLContentAnalyzer
 import javabot.operations.urlcontent.URLFromMessageParser
-import javabot.service.HTTP_OPTIONS
 import javabot.service.HttpService
 import javabot.service.TwitterService
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -51,12 +49,7 @@ class URLTitleOperationTest : BaseTest() {
                     "Can I find some way to change this button from Toot! to literally anything else 😂",
             )
 
-        override fun get(
-            url: String,
-            params: Map<String, String>,
-            headers: Map<String, String>,
-            options: Map<HTTP_OPTIONS, Duration>,
-        ): String {
+        override fun get(url: String): String {
             val title =
                 titles[url.substringAfter("://")] ?: titles[url.substringAfter("://").trimEnd('/')]
             return "<html><head><title>${title ?: throw IOException("no page for $url")}</title></head></html>"
