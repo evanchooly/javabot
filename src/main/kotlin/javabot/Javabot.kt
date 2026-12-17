@@ -112,7 +112,21 @@ constructor(
     }
 
     fun setUpThreads() {
-        eventHandler.scheduleAtFixedRate({ this.joinChannels() }, 1, 5, TimeUnit.SECONDS)
+        eventHandler.scheduleAtFixedRate(
+            {
+                // the scheduler cancels a job that throws
+                try {
+                    joinChannels()
+                } catch (e: InterruptedException) {
+                    throw e
+                } catch (e: Exception) {
+                    LOG.error(e.message, e)
+                }
+            },
+            1,
+            5,
+            TimeUnit.SECONDS,
+        )
     }
 
     fun submitEvent(event: AdminEvent) {
