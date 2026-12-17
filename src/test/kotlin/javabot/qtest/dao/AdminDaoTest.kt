@@ -56,4 +56,19 @@ class AdminDaoTest : BaseTest() {
         assertFalse(isAdmin("boss", "~boss", "home.example.org"))
         assertFalse(adminDao.isAdmin(JavabotUser("boss")))
     }
+
+    @Test
+    fun newAdminIsOnlyAnOwnerWhenThereIsNone() {
+        created += adminDao.create("second", "second@example.com", "about/java/second")
+        assertFalse(created.last().botOwner)
+
+        val owners = adminDao.findAll().filter { it.botOwner }
+        try {
+            owners.forEach { adminDao.save(it.apply { botOwner = false }) }
+            created += adminDao.create("third", "third@example.com", "about/java/third")
+            assertTrue(created.last().botOwner)
+        } finally {
+            owners.forEach { adminDao.save(it.apply { botOwner = true }) }
+        }
+    }
 }

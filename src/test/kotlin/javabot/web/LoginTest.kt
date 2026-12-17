@@ -20,6 +20,7 @@ import java.security.interfaces.RSAPublicKey
 import java.util.Base64
 import javabot.BaseTest
 import javabot.model.Admin
+import org.bson.types.ObjectId
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNotNull
@@ -52,6 +53,40 @@ class LoginTest : BaseTest() {
     }
 
     @Test
+    fun onlyTheFirstAdminIsAnOwner() {
+        val client = login(BOT_EMAIL)
+        val emails = listOf("added@example.com", "moved@example.com")
+        try {
+            assertEquals(200, client.saveAdmin("added", emails[0]).statusCode())
+            val added = adminDao.getAdminByEmailAddress(emails[0])!!
+            assertFalse(added.botOwner)
+
+            val other = login(emails[0])
+            assertEquals(403, other.saveAdmin("x", emails[1], owner().id).statusCode())
+            assertEquals(403, other.saveAdmin("x", BOT_EMAIL).statusCode())
+            assertEquals(400, client.saveAdmin("x", emails[1], owner().id).statusCode())
+            assertEquals(TEST_USER.nick, owner().ircName)
+
+            added.botOwner = true
+            adminDao.save(added)
+            client.saveAdmin("renamed", emails[0])
+            assertEquals("renamed", adminDao.find(added.id)!!.ircName)
+            assertTrue(adminDao.find(added.id)!!.botOwner, "an edit must keep the owner")
+
+            val form = client.request("GET", "/admin/edit/${added.id}").body()
+            assertTrue(form.contains("""name="id" value="${added.id}""""), form)
+            assertEquals(409, client.saveAdmin("x", BOT_EMAIL, added.id).statusCode())
+            assertEquals(emails[0], adminDao.find(added.id)!!.emailAddress)
+            client.saveAdmin("renamed", emails[1], added.id)
+            assertNull(adminDao.getAdminByEmailAddress(emails[0]), "an edit must not add an admin")
+            assertEquals(emails[1], adminDao.find(added.id)!!.emailAddress)
+            assertTrue(adminDao.find(added.id)!!.botOwner, "a new email must keep the owner")
+        } finally {
+            emails.forEach { adminDao.delete(adminDao.getAdminByEmailAddress(it)) }
+        }
+    }
+
+    @Test
     fun othersAreKeptOut() {
         adminDao.getAdminByEmailAddress(UNVERIFIED)
             ?: adminDao.save(Admin("unverified", UNVERIFIED, "host", false))
@@ -81,6 +116,21 @@ class LoginTest : BaseTest() {
         assertTrue(back.statusCode() in listOf(200, 302, 403), "${back.statusCode()}")
         return client
     }
+
+    private fun owner() = adminDao.getAdminByEmailAddress(BOT_EMAIL)!!
+
+    private fun HttpClient.saveAdmin(ircName: String, email: String, id: ObjectId? = null) =
+        send(
+            HttpRequest.newBuilder(baseUri.resolve("/admin/add"))
+                .header("Content-Type", "application/x-www-form-urlencoded")
+                .POST(
+                    BodyPublishers.ofString(
+                        "id=${id ?: ""}&ircName=$ircName&hostName=host&emailAddress=$email"
+                    )
+                )
+                .build(),
+            BodyHandlers.ofString(),
+        )
 
     private fun HttpClient.request(method: String, path: String): HttpResponse<String> =
         send(
