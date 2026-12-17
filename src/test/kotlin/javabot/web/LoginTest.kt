@@ -75,6 +75,8 @@ class LoginTest : BaseTest() {
 
             val form = client.request("GET", "/admin/edit/${added.id}").body()
             assertTrue(form.contains("""name="id" value="${added.id}""""), form)
+            assertEquals(409, client.saveAdmin("x", BOT_EMAIL, added.id).statusCode())
+            assertEquals(emails[0], adminDao.find(added.id)!!.emailAddress)
             client.saveAdmin("renamed", emails[1], added.id)
             assertNull(adminDao.getAdminByEmailAddress(emails[0]), "an edit must not add an admin")
             assertEquals(emails[1], adminDao.find(added.id)!!.emailAddress)

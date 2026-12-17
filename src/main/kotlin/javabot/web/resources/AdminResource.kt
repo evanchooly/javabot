@@ -182,9 +182,10 @@ constructor(
         @FormParam("emailAddress") emailAddress: String,
     ): TemplateInstance {
         val current = currentAdmin()
+        val sameEmail = adminDao.getAdminByEmailAddress(emailAddress)
         val admin =
             if (id.isNullOrEmpty()) {
-                adminDao.getAdminByEmailAddress(emailAddress)
+                sameEmail
             } else {
                 adminDao.find(ObjectId(id)) ?: throw WebApplicationException(404)
             }
@@ -194,6 +195,8 @@ constructor(
         if (admin?.id == current.id && emailAddress != current.emailAddress) {
             throw WebApplicationException(400)
         }
+        // the email decides who is logged in, and the unique index may not exist
+        if (sameEmail != null && sameEmail.id != admin?.id) throw WebApplicationException(409)
         if (admin == null) {
             adminDao.create(ircName, emailAddress, hostName)
         } else {
