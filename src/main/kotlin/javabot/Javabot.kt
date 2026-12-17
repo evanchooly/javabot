@@ -31,7 +31,6 @@ import javabot.model.State
 import javabot.operations.BotOperation
 import javabot.operations.OperationComparator
 import javabot.operations.StandardOperation
-import javabot.operations.throttle.NickServViolationException
 import javabot.operations.throttle.Throttler
 import org.aeonbits.owner.ConfigFactory
 import org.slf4j.Logger
@@ -112,7 +111,21 @@ constructor(
     }
 
     fun setUpThreads() {
-        eventHandler.scheduleAtFixedRate({ this.joinChannels() }, 1, 5, TimeUnit.SECONDS)
+        eventHandler.scheduleAtFixedRate(
+            {
+                // the scheduler cancels a job that throws
+                try {
+                    joinChannels()
+                } catch (e: InterruptedException) {
+                    throw e
+                } catch (e: Exception) {
+                    LOG.error(e.message, e)
+                }
+            },
+            1,
+            5,
+            TimeUnit.SECONDS,
+        )
     }
 
     fun submitEvent(event: AdminEvent) {
@@ -262,16 +275,12 @@ constructor(
                 !shunDao.isShunned(sender.nick) &&
                 (message.channel != null || isOnCommonChannel(message.user))
         ) {
-            try {
-                if (message.triggered) {
-                    if (throttler.isThrottled(message.user) && !adminDao.isAdmin(message.user)) {
-                        privateMessageUser(sender, Sofia.throttledUser())
-                    } else {
-                        responses.addAll(getResponses(message))
-                    }
+            if (message.triggered) {
+                if (throttler.isThrottled(message.user) && !adminDao.isAdmin(message.user)) {
+                    privateMessageUser(sender, Sofia.throttledUser())
+                } else {
+                    responses.addAll(getResponses(message))
                 }
-            } catch (e: NickServViolationException) {
-                privateMessageUser(message.user, e.message!!)
             }
             if (responses.isEmpty()) {
                 responses.addAll(getChannelResponses(message))
@@ -339,9 +348,11 @@ constructor(
                     .lowercase(Locale.getDefault())
                     .startsWith("${nick}'s".lowercase(Locale.getDefault())))
         ) {
-            responses.add(
-                Message(message.channel, message.user, Sofia.unhandledMessage(message.user.nick))
-            )
+            val reply =
+                if (!message.tell && message.value.startsWith("tell "))
+                    Sofia.factoidTellSyntax(message.user.nick)
+                else Sofia.unhandledMessage(message.user.nick)
+            responses.add(Message(message.channel, message.user, reply))
         }
         return responses
     }

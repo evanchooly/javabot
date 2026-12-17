@@ -12,9 +12,16 @@ import javabot.dao.ChannelDao
 @Singleton
 class AddChannel @Inject constructor(bot: Javabot, adminDao: AdminDao, var channelDao: ChannelDao) :
     AdminCommand(bot, adminDao) {
-    @Parameter(required = true) lateinit var channelName: String
-    @Parameter(required = false) var logged = true
-    @Parameter(required = false, password = true) var password: String = ""
+    @Parameter(names = arrayOf("--name"), required = true) lateinit var channelName: String
+    @Parameter(names = arrayOf("--logged"), arity = 1) var logged = true
+    @Parameter(names = arrayOf("--password")) var password: String = ""
+
+    override fun parse(params: MutableList<String>) {
+        // this is a singleton: forget the options of the previous call
+        logged = true
+        password = ""
+        super.parse(params)
+    }
 
     override fun execute(event: Message): List<Message> {
         val responses = arrayListOf<Message>()

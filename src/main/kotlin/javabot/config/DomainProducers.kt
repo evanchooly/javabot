@@ -2,6 +2,7 @@ package javabot.config
 
 import com.antwerkz.sofia.Sofia
 import com.mongodb.MongoClientSettings
+import com.mongodb.ServerAddress
 import com.mongodb.client.MongoClient
 import com.mongodb.client.MongoClients
 import dev.morphia.Datastore
@@ -21,7 +22,14 @@ class DomainProducers {
 
     @Produces
     @ApplicationScoped
-    fun mongoClient(): MongoClient = MongoClients.create(MongoClientSettings.builder().build())
+    fun mongoClient(config: JavabotConfig): MongoClient =
+        MongoClients.create(
+            MongoClientSettings.builder()
+                .applyToClusterSettings {
+                    it.hosts(listOf(ServerAddress(config.databaseHost(), config.databasePort())))
+                }
+                .build()
+        )
 
     @Produces
     @ApplicationScoped
