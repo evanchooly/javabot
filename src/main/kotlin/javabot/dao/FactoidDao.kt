@@ -4,10 +4,12 @@ import com.antwerkz.sofia.Sofia
 import com.mongodb.client.result.DeleteResult
 import dev.morphia.Datastore
 import dev.morphia.DeleteOptions
+import dev.morphia.UpdateOptions
 import dev.morphia.query.FindOptions
 import dev.morphia.query.Query
 import dev.morphia.query.filters.Filters.eq
 import dev.morphia.query.filters.Filters.or
+import dev.morphia.query.updates.UpdateOperators.set
 import jakarta.inject.Inject
 import jakarta.inject.Singleton
 import java.time.LocalDateTime
@@ -16,6 +18,7 @@ import java.util.regex.PatternSyntaxException
 import javabot.dao.util.QueryParam
 import javabot.model.Factoid
 import javabot.model.Persistent
+import org.bson.types.ObjectId
 
 @Singleton
 class FactoidDao
@@ -97,6 +100,12 @@ constructor(ds: Datastore, var changeDao: ChangeDao, var configDao: ConfigDao) :
             super.save(factoid)
         }
         return factoid
+    }
+
+    fun setLocked(id: ObjectId?, locked: Boolean) {
+        ds.find(Factoid::class.java)
+            .filter(eq("_id", id))
+            .update(UpdateOptions(), set("locked", locked))
     }
 
     fun count(): Long {

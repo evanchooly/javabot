@@ -9,6 +9,7 @@ import jakarta.ws.rs.GET
 import jakarta.ws.rs.POST
 import jakarta.ws.rs.Path
 import jakarta.ws.rs.PathParam
+import jakarta.ws.rs.Produces
 import jakarta.ws.rs.WebApplicationException
 import jakarta.ws.rs.core.MediaType
 import javabot.Javabot
@@ -17,6 +18,7 @@ import javabot.dao.AdminDao
 import javabot.dao.ApiDao
 import javabot.dao.ChannelDao
 import javabot.dao.ConfigDao
+import javabot.dao.FactoidDao
 import javabot.model.Admin
 import javabot.model.ApiEvent
 import javabot.model.Channel
@@ -35,6 +37,7 @@ constructor(
     private val apiDao: ApiDao,
     private val configDao: ConfigDao,
     private val channelDao: ChannelDao,
+    private val factoidDao: FactoidDao,
     private val javabot: Javabot,
     private val config: JavabotConfig,
     private val currentUser: CurrentUser,
@@ -206,6 +209,20 @@ constructor(
             adminDao.save(admin)
         }
         return index()
+    }
+
+    /** Answers with the new state, which javabot.js shows in the icon. */
+    @POST
+    @Path("/toggleLock/{id}")
+    @Produces(MediaType.TEXT_PLAIN)
+    fun toggleLock(@PathParam("id") id: String): String {
+        currentAdmin()
+        val factoid =
+            (if (ObjectId.isValid(id)) factoidDao.find(ObjectId(id)) else null)
+                ?: throw WebApplicationException(404)
+        val locked = !factoid.locked
+        factoidDao.setLocked(factoid.id, locked)
+        return locked.toString()
     }
 
     @POST

@@ -19,12 +19,13 @@ today = function (channel) {
     return encodeURIComponent(channel);
 };
 
-$('.locklink').click(function () {
-    var id = this.id;
-    $.get('toggleLock', 'id=' + id,
-        function (responseText) {
-            $('#' + id).toggleClass('locked')
-        }, 'html'
+// on document, because this script runs before the page has any links
+$(document).on('click', '.locklink', function () {
+    var link = $(this);
+    $.post('/admin/toggleLock/' + this.id,
+        function (locked) {
+            link.toggleClass('locked', locked === 'true')
+        }, 'text'
     );
     return false;
 });
