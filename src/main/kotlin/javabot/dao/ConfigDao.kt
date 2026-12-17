@@ -1,6 +1,7 @@
 package javabot.dao
 
 import com.antwerkz.sofia.Sofia
+import com.mongodb.MongoCommandException
 import com.mongodb.client.model.IndexOptions
 import dev.morphia.Datastore
 import jakarta.enterprise.inject.Instance
@@ -57,8 +58,8 @@ constructor(
         if (entity is Config) {
             val old = find(entity.id)
             if (old != null && old.historyLength != entity.historyLength) {
-                // 0 would delete every log; MongoDB can't store an expiry over 801 months
-                require(entity.historyLength in 1..801) { Sofia.historyLength() }
+                // MongoDB can't store an expiry over 801 months
+                require(entity.historyLength in 0..801) { Sofia.historyLength() }
                 updateHistoryIndex(entity.historyLength)
             }
         }
@@ -69,12 +70,16 @@ constructor(
         val collection = ds.getCollection(Logs::class.java)
         try {
             collection.dropIndex("updated_1")
-        } catch (e: Exception) {
-            // no such index yet?
+        } catch (e: MongoCommandException) {
+            // no such collection (26) or index (27) yet
+            if (e.errorCode !in 26..27) throw e
         }
 
         val options = IndexOptions()
-        options.expireAfter(TimeUnit.DAYS.toSeconds(historyLength * 31L), SECONDS)
+        // without an expiry the logs stay forever, but the log pages still need the index
+        if (historyLength > 0) {
+            options.expireAfter(TimeUnit.DAYS.toSeconds(historyLength * 31L), SECONDS)
+        }
         options.background(java.lang.Boolean.TRUE)
         collection.createIndex(Document("updated", 1), options)
     }

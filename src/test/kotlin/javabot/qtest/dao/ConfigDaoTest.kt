@@ -28,17 +28,38 @@ class ConfigDaoTest : BaseServiceTest() {
                 assertEquals(DAYS.toSeconds(months * 31L), logExpiry())
             }
 
-            for (months in listOf(0, 802)) {
+            for (months in listOf(-1, 802)) {
                 val response =
                     configure.handleMessage(
                         message("~admin configure --property=historyLength --value=$months")
                     )
-                assertEquals("History length must be between 1 and 801 months.", response[0].value)
+                assertEquals(
+                    "History length must be between 1 and 801 months, or 0 to keep logs forever.",
+                    response[0].value,
+                )
                 assertEquals(801, configDao.get().historyLength)
                 assertEquals(DAYS.toSeconds(801 * 31L), logExpiry())
             }
+
+            setHistoryLength(0)
+            assertNull(logExpiry())
         } finally {
             setHistoryLength(original)
+        }
+    }
+
+    @Test
+    fun newConfigKeepsLogsForever() {
+        val original = configDao.get()
+        try {
+            setHistoryLength(12)
+            configDao.delete(original.id)
+
+            assertEquals(0, configDao.get().historyLength)
+            assertNull(logExpiry())
+        } finally {
+            configDao.delete(configDao.get().id)
+            configDao.save(original)
         }
     }
 
@@ -70,6 +91,6 @@ class ConfigDaoTest : BaseServiceTest() {
         datastore
             .getCollection(Logs::class.java)
             .listIndexes()
-            .firstOrNull { it["key"] == Document("updated", 1) }
-            ?.let { (it["expireAfterSeconds"] as Number).toLong() }
+            .first { it["key"] == Document("updated", 1) }
+            .let { (it["expireAfterSeconds"] as Number?)?.toLong() }
 }
