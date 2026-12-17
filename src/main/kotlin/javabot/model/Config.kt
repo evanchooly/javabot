@@ -15,7 +15,8 @@ class Config : Serializable, Persistent {
 
     var port = 6667
 
-    var historyLength = 12
+    /** Months to keep the logs; 0 keeps them forever. */
+    var historyLength = 0
 
     var trigger = "~"
 
@@ -28,8 +29,6 @@ class Config : Serializable, Persistent {
     var operations = mutableListOf<String>()
 
     var throttleThreshold = 5
-
-    var minimumNickServAge = 14
 
     constructor() {}
 
@@ -57,7 +56,7 @@ class Config : Serializable, Persistent {
 
     override fun toString(): String {
         return "Config{server='$server', url='$url', port=$port, historyLength=$historyLength, trigger='$trigger', nick='$nick', " +
-            "schemaVersion=$schemaVersion, throttleThreshold=$throttleThreshold, mininumNickServAge=$minimumNickServAge, " +
+            "schemaVersion=$schemaVersion, throttleThreshold=$throttleThreshold, " +
             "operations=$operations}"
     }
 }

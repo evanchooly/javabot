@@ -14,9 +14,13 @@ class IgnoreOperation @Inject constructor(bot: Javabot, adminDao: AdminDao) :
         val responses = arrayListOf<Message>()
         val message = event.value
         if (message.startsWith("ignore ")) {
-            val parts = message.split(" ")
-            bot.addIgnore(parts[1])
-            responses.add(Message(event, Sofia.botIgnoring(parts[1])))
+            if (isAdminUser(event.user)) {
+                val parts = message.split(" ")
+                bot.addIgnore(parts[1])
+                responses.add(Message(event, Sofia.botIgnoring(parts[1])))
+            } else {
+                responses.add(Message(event, Sofia.notAdmin(event.user.nick)))
+            }
         }
         return responses
     }

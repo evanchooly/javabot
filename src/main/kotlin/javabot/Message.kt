@@ -1,6 +1,5 @@
 package javabot
 
-import com.antwerkz.sofia.Sofia
 import java.lang.String.format
 import java.text.Normalizer
 import javabot.model.Channel
@@ -54,7 +53,7 @@ open class Message(
 
                 content = content.dropWhile { it in arrayOf(':', ',') }.trim()
 
-                if (isTellCommand(startString, content)) {
+                if (triggered && isTellCommand(startString, content)) {
                     val tellSubject =
                         if (content.startsWith("tell ")) {
                             parseLonghand(bot, content)
@@ -69,13 +68,6 @@ open class Message(
                             tellSubject.subject,
                             tellSubject.target,
                             triggered,
-                        )
-                    } else {
-                        return Message(
-                            channel,
-                            user,
-                            Sofia.factoidTellSyntax(user.nick),
-                            triggered = triggered,
                         )
                     }
                 }
@@ -92,11 +84,11 @@ open class Message(
         }
 
         private fun parseLonghand(bot: Javabot, content: String): TellSubject? {
-            val body = content.substring("tell ".length)
-            val nick = body.substring(0, body.indexOf(" "))
-            val about = body.indexOf("about ") + 5
-            return if (about >= 0) TellSubject(bot.getUser(nick), body.substring(about).trim())
-            else return null
+            val body = content.substring("tell ".length).trim()
+            val about = body.indexOf(" about ")
+            if (about < 0) return null
+            val nick = body.substringBefore(" ")
+            return TellSubject(bot.getUser(nick), body.substring(about + " about ".length).trim())
         }
 
         private fun parseShorthand(startString: String, content: String): TellSubject? {
@@ -105,9 +97,9 @@ open class Message(
                 target = target.substring(startString.length).trim()
             }
             val space = target.indexOf(' ')
-            val about = target.substring(space + 1)
+            if (space < 0) return null
             val nick = target.substring(0, space)
-            return if (space >= 0) TellSubject(JavabotUser(nick), about.trim()) else null
+            return TellSubject(JavabotUser(nick), target.substring(space + 1).trim())
         }
     }
 

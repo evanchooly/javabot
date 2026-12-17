@@ -76,21 +76,14 @@ constructor(
                 responses.add(Message(event, Sofia.karmaOwnIncrement()))
                 increment = false
             }
-            val karma = dao.find(subject) ?: Karma(subject, 0, sender.nick)
-            karma.value +=
-                if (increment) {
-                    1
-                } else {
-                    -1
-                }
-            dao.save(karma)
+            val karma = dao.vote(subject, if (increment) 1 else -1, sender.nick)
             changeDao.logKarmaChanged(
-                karma.userName,
+                sender.nick,
                 karma.name,
                 karma.value,
                 channelDao.location(channel),
             )
-            readKarma(responses, Message(event.channel, event.user, "karma $subject"))
+            responses.add(karmaValue(event, subject.lowercase(Locale.getDefault()), karma))
         }
         return responses
     }
@@ -102,14 +95,7 @@ constructor(
             val nick = message.substring("karma ".length).lowercase(Locale.getDefault())
             val karma = dao.find(nick)
             if (karma != null) {
-                responses.add(
-                    Message(
-                        event,
-                        if (nick.equals(sender.nick, ignoreCase = true))
-                            Sofia.karmaOwnValue(sender.nick, karma.value)
-                        else Sofia.karmaOthersValue(nick, karma.value, sender.nick),
-                    )
-                )
+                responses.add(karmaValue(event, nick, karma))
             } else {
                 responses.add(
                     Message(
@@ -120,6 +106,15 @@ constructor(
                 )
             }
         }
+    }
+
+    private fun karmaValue(event: Message, nick: String, karma: Karma): Message {
+        val sender = event.user.nick
+        return Message(
+            event,
+            if (nick.equals(sender, ignoreCase = true)) Sofia.karmaOwnValue(sender, karma.value)
+            else Sofia.karmaOthersValue(nick, karma.value, sender),
+        )
     }
 
     companion object {

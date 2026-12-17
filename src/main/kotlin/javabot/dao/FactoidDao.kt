@@ -1,14 +1,18 @@
 package javabot.dao
 
 import com.antwerkz.sofia.Sofia
+import com.mongodb.client.model.ReturnDocument.AFTER
 import com.mongodb.client.result.DeleteResult
 import dev.morphia.Datastore
 import dev.morphia.DeleteOptions
+import dev.morphia.ModifyOptions
 import dev.morphia.UpdateOptions
 import dev.morphia.query.FindOptions
 import dev.morphia.query.Query
+import dev.morphia.query.filters.Filter
 import dev.morphia.query.filters.Filters.eq
 import dev.morphia.query.filters.Filters.or
+import dev.morphia.query.updates.UpdateOperators.inc
 import dev.morphia.query.updates.UpdateOperators.set
 import jakarta.inject.Inject
 import jakarta.inject.Singleton
@@ -72,34 +76,28 @@ constructor(ds: Datastore, var changeDao: ChangeDao, var configDao: ConfigDao) :
         }
     }
 
-    fun getFactoid(name: String): Factoid? {
-        val criteria =
-            ds.find(Factoid::class.java)
-                .filter(eq("upperName", name.uppercase(Locale.getDefault())))
-        val factoid = criteria.first()
-        if (factoid != null) {
-            factoid.lastUsed = LocalDateTime.now()
-            super.save(factoid)
-        }
-        return factoid
-    }
+    fun getFactoid(name: String): Factoid? =
+        markUsed(eq("upperName", name.uppercase(Locale.getDefault())))
 
-    fun getParameterizedFactoid(name: String): Factoid? {
-        val factoid =
-            ds.find(Factoid::class.java)
-                .filter(
-                    or(
-                        eq("upperName", name.uppercase(Locale.getDefault()) + " \$1"),
-                        eq("upperName", name.uppercase(Locale.getDefault()) + " \$^"),
-                        eq("upperName", name.uppercase(Locale.getDefault()) + " \$+"),
-                    )
-                )
-                .first()
-        if (factoid != null) {
-            factoid.lastUsed = LocalDateTime.now()
-            super.save(factoid)
-        }
-        return factoid
+    fun getParameterizedFactoid(name: String): Factoid? =
+        markUsed(
+            or(
+                eq("upperName", name.uppercase(Locale.getDefault()) + " \$1"),
+                eq("upperName", name.uppercase(Locale.getDefault()) + " \$^"),
+                eq("upperName", name.uppercase(Locale.getDefault()) + " \$+"),
+            )
+        )
+
+    // updates only lastUsed: saving the whole factoid would undo a concurrent lock or edit
+    private fun markUsed(filter: Filter): Factoid? =
+        ds.find(Factoid::class.java)
+            .filter(filter)
+            .modify(ModifyOptions().returnDocument(AFTER), set("lastUsed", LocalDateTime.now()))
+
+    fun incrementUsage(factoid: Factoid) {
+        ds.find(Factoid::class.java)
+            .filter(eq("_id", factoid.id))
+            .update(UpdateOptions(), inc("usage"))
     }
 
     fun setLocked(id: ObjectId?, locked: Boolean) {

@@ -3,9 +3,12 @@ package javabot.operations
 import com.antwerkz.sofia.Sofia
 import jakarta.inject.Inject
 import jakarta.inject.Singleton
-import java.time.Duration
-import java.time.LocalDateTime
-import java.time.format.DateTimeFormatter
+import java.time.LocalDate
+import java.time.ZoneId
+import java.time.format.DateTimeFormatterBuilder
+import java.time.format.DateTimeParseException
+import java.time.format.ResolverStyle
+import java.time.temporal.ChronoUnit
 import java.util.Date
 import java.util.Locale
 import javabot.Javabot
@@ -15,42 +18,39 @@ import javabot.dao.AdminDao
 @Singleton
 class DaysUntilOperation @Inject constructor(bot: Javabot, adminDao: AdminDao) :
     BotOperation(bot, adminDao) {
-    override fun handleMessage(event: Message): List<Message> {
-        val responses = arrayListOf<Message>()
-        var message = event.value.lowercase(Locale.getDefault())
-        if (message.startsWith("days until ")) {
-            val sender = event.user
-            message = message.substring("days until ".length)
-            var d: LocalDateTime? = null
-            val formats =
-                arrayOf(
-                    DateTimeFormatter.ofPattern("yyyy/MM/dd"),
-                    DateTimeFormatter.ofPattern("MMM d, ''yy"),
-                    DateTimeFormatter.ofPattern("d MMM yyyy"),
-                    DateTimeFormatter.ofPattern("MMM d, yyyy"),
-                    DateTimeFormatter.ofPattern("MMM d, ''yy"),
-                )
-            var i = 0
-            while (i < formats.size && d == null) {
-                try {
-                    d = LocalDateTime.parse(message, formats[i])
-                    calcTime(responses, event, d)
-                } catch (e: IllegalArgumentException) {
-                    // I think we just want to ignore this...
-                }
+    companion object {
+        private const val PREFIX = "days until "
 
-                i++
+        // STRICT so that dates like Feb 30 are rejected instead of moved to the end of the month
+        private val formats =
+            listOf("uuuu/MM/dd", "MMM d, ''uu", "d MMM uuuu", "MMM d, uuuu").map {
+                DateTimeFormatterBuilder()
+                    .parseCaseInsensitive()
+                    .appendPattern(it)
+                    .toFormatter(Locale.ENGLISH)
+                    .withResolverStyle(ResolverStyle.STRICT)
             }
-            if (d == null) {
-                responses.add(Message(event, Sofia.invalidDateFormat(sender.nick)))
+    }
+
+    override fun handleMessage(event: Message): List<Message> {
+        if (!event.value.startsWith(PREFIX, ignoreCase = true)) {
+            return emptyList()
+        }
+        val nick = event.user.nick
+        val date =
+            parse(event.value.substring(PREFIX.length))
+                ?: return listOf(Message(event, Sofia.invalidDateFormat(nick)))
+        val days = ChronoUnit.DAYS.between(LocalDate.now(), date)
+        val midnight = Date.from(date.atStartOfDay(ZoneId.systemDefault()).toInstant())
+        return listOf(Message(event, Sofia.daysUntil(nick, days, midnight)))
+    }
+
+    private fun parse(text: String): LocalDate? =
+        formats.firstNotNullOfOrNull {
+            try {
+                LocalDate.parse(text, it)
+            } catch (e: DateTimeParseException) {
+                null
             }
         }
-        return responses
-    }
-
-    private fun calcTime(responses: MutableList<Message>, event: Message, d: LocalDateTime) {
-        val days = Duration.between(d, LocalDateTime.now().withHour(0)).toDays()
-        val l = d.toLocalDate().toEpochDay()
-        responses.add(Message(event, Sofia.daysUntil(event.user.nick, days, Date(l))))
-    }
 }
