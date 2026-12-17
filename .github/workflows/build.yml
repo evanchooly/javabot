@@ -11,7 +11,9 @@ jobs:
     uses: evanchooly/workflows/.github/workflows/code-audits.yml@master
     with:
       java: 17
+      maven-mirror: true
   Build:
     uses: evanchooly/workflows/.github/workflows/build.yml@master
     with:
       java: 17
+      maven-mirror: true
