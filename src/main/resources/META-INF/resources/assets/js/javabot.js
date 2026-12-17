@@ -22,10 +22,15 @@ today = function (channel) {
 // on document, because this script runs before the page has any links
 $(document).on('click', '.locklink', function () {
     var link = $(this);
+    // a double click must not toggle twice
+    if (link.data('busy')) return false;
+    link.data('busy', true);
     $.post('/admin/toggleLock/' + this.id,
         function (locked) {
             link.toggleClass('locked', locked === 'true')
         }, 'text'
-    );
+    ).always(function () {
+        link.removeData('busy');
+    });
     return false;
 });
