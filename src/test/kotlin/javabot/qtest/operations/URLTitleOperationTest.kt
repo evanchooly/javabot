@@ -11,6 +11,7 @@ import javabot.operations.URLTitleOperation
 import javabot.operations.urlcontent.URLContentAnalyzer
 import javabot.operations.urlcontent.URLFromMessageParser
 import javabot.service.HttpService
+import javabot.service.HttpServiceException
 import javabot.service.TwitterService
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -50,6 +51,7 @@ class URLTitleOperationTest : BaseTest() {
             )
 
         override fun get(url: String): String {
+            if (url.endsWith("/gone")) throw HttpServiceException("404 Not Found")
             val title =
                 titles[url.substringAfter("://")] ?: titles[url.substringAfter("://").trimEnd('/')]
             return "<html><head><title>${title ?: throw IOException("no page for $url")}</title></head></html>"
@@ -116,6 +118,10 @@ class URLTitleOperationTest : BaseTest() {
                 Arguments.of(
                     "Two urls, one with a title: http://javachannel.org/posts/finding-hash-collisions-in-java-strings/  and " +
                         "http://javachannel.org/",
+                    "botuser's title: \"Libera #java – enthusiasts united\"",
+                ),
+                Arguments.of(
+                    "Two urls, one is gone: http://javachannel.org/gone and http://javachannel.org/",
                     "botuser's title: \"Libera #java – enthusiasts united\"",
                 ),
                 Arguments.of(

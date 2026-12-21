@@ -17,7 +17,7 @@ import okhttp3.Request
 // People can post links to files of any size. YouTube's <title> starts about 830 KB into the page.
 internal const val MAX_RESPONSE_BYTES = 1024 * 1024L
 
-class HttpServiceException(message: String = "No message") : Exception(message)
+class HttpServiceException(message: String = "No message") : IOException(message)
 
 @Singleton
 open class HttpService {
