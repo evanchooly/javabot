@@ -58,4 +58,19 @@ class ChangesViewTest : ViewsTest() {
         assertEquals(0, changeDao.count("print.*", null))
         templateService.createChangesView(mockSessionToken(false), 0, "(", null).render()
     }
+
+    @Test
+    fun pageLinksKeepTheSearch() {
+        createChanges(2 * TemplateService.ITEMS_PER_PAGE + 1)
+
+        fun link(page: Int, message: String?, id: String) =
+            render(templateService.createChangesView(null, page, message, null))
+                .getElementById(id)
+                .getFirstElement("a")
+                .getAttributeValue("href")
+
+        assertEquals("?page=2&message=change+", link(1, "change ", "nextPage"))
+        assertEquals("?page=1&message=change+", link(2, "change ", "previousPage"))
+        assertEquals("?page=2", link(1, null, "nextPage"))
+    }
 }
