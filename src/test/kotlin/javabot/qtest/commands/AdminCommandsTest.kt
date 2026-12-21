@@ -1,16 +1,14 @@
 package javabot.qtest.commands
 
 import com.antwerkz.sofia.Sofia
-import com.mongodb.client.model.IndexOptions
 import io.quarkus.test.junit.QuarkusTest
 import jakarta.inject.Inject
 import javabot.BaseTest
 import javabot.commands.AddAdmin
 import javabot.commands.AddChannel
-import javabot.model.Admin
+import javabot.mocks.MockIrcAdapter
 import javabot.model.JavabotUser
 import javabot.operations.ListAdminCommands
-import org.bson.Document
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -42,21 +40,14 @@ class AdminCommandsTest : BaseTest() {
 
     @Test
     fun addsTheNamedAdmins() {
-        // the test datastore has no indexes; production has this one
-        val admins = datastore.getCollection(Admin::class.java)
-        val index = admins.createIndex(Document("emailAddress", 1), IndexOptions().unique(true))
-        try {
-            assertEquals(
-                listOf(Sofia.adminAdded("new1")),
-                addAdmin("--name=new1 --host=about/java/new1"),
-            )
-            assertEquals(
-                listOf(Sofia.adminAdded("new2")),
-                addAdmin("--name=new2 --host=~user@about/java/new2"),
-            )
-        } finally {
-            admins.dropIndex(index)
-        }
+        assertEquals(
+            listOf(Sofia.adminAdded("new1")),
+            addAdmin("--name=new1 --host=about/java/new1"),
+        )
+        assertEquals(
+            listOf(Sofia.adminAdded("new2")),
+            addAdmin("--name=new2 --host=~user@about/java/new2"),
+        )
         listOf("new1", "new2").forEach {
             val admin = admin("about/java/$it")!!
             assertEquals(it, admin.ircName)
@@ -105,5 +96,17 @@ class AdminCommandsTest : BaseTest() {
         listOf("addAdmin", "addChannel", "listAdminCommands", "configure").forEach {
             scanForResponse(reply, it)
         }
+    }
+
+    @Test
+    fun addChannelJoinsBeforeItAnnounces() {
+        val irc = bot.adapter as MockIrcAdapter
+        irc.sent.clear()
+        val replies = addChannel.handleMessage(message("~admin addChannel --name=#new1"))
+
+        assertEquals(listOf("join #new1", "message #new1"), irc.sent.filter { "#new1" in it })
+        assertEquals(listOf(Sofia.adminJoinedChannel(TEST_USER.nick)), messages.messages)
+        // postMessage() can't send to a channel the server hasn't confirmed yet
+        assertEquals(listOf(TEST_CHANNEL.name), replies.map { it.channel?.name })
     }
 }

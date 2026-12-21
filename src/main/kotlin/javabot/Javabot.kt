@@ -4,12 +4,14 @@ import com.antwerkz.sofia.Sofia
 import io.quarkus.runtime.Quarkus
 import jakarta.inject.Inject
 import jakarta.inject.Singleton
+import java.time.Instant
 import java.time.LocalDateTime
 import java.util.ArrayList
 import java.util.Locale
 import java.util.SortedMap
 import java.util.TreeMap
 import java.util.concurrent.ArrayBlockingQueue
+import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.Executors
 import java.util.concurrent.ThreadPoolExecutor
 import java.util.concurrent.TimeUnit
@@ -88,6 +90,8 @@ constructor(
     private val eventExecutor =
         Executors.newSingleThreadExecutor(JavabotThreadFactory(true, "javabot-event-dispatch"))
 
+    private val awayUntil = ConcurrentHashMap<String, Instant>()
+
     private val ignores = ArrayList<String>()
 
     val activeOperations = sortedSetOf(OperationComparator())
@@ -145,8 +149,10 @@ constructor(
             val joined = mutableSetOf<String>()
             val channels = ArrayList(channelDao.getChannels(true))
             if (joined.size != channels.size) {
+                // a sequence, so that isAway() is checked right before each join
                 channels
-                    .filter { channel -> !joined.contains(channel.name) }
+                    .asSequence()
+                    .filter { channel -> !joined.contains(channel.name) && !isAway(channel) }
                     .forEach { channel ->
                         if (!adapter.isBotOnChannel(channel.name)) {
                             joinChannel(channel)
@@ -357,6 +363,14 @@ constructor(
     fun leaveChannel(chan: Channel, user: JavabotUser) {
         adapter.leave(chan, user)
     }
+
+    /** Leaves the channel and lets [joinChannels] join it again after [seconds]. */
+    fun leaveForAWhile(channel: Channel, user: JavabotUser, seconds: Long = 15 * 60) {
+        awayUntil[channel.name] = Instant.now().plusSeconds(seconds)
+        leaveChannel(channel, user)
+    }
+
+    private fun isAway(channel: Channel) = awayUntil[channel.name]?.isAfter(Instant.now()) ?: false
 
     fun message(target: String, message: String) {
         adapter.message(target, message)

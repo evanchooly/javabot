@@ -298,4 +298,21 @@ class LinksOperationTest : BaseTest() {
         assertEquals(1, response.size)
         assertEquals(Sofia.linksNoLinksOfStatus("unapproved", TEST_CHANNEL.name), response[0].value)
     }
+
+    @Test
+    fun anotherChannelsNameGetsAReply() {
+        for (command in
+            listOf(
+                "submit #other http://foo.com",
+                "list approve #other abcde",
+                "list reject #other a",
+            )) {
+            val response = operation.handleMessage(message("~$command"))
+            assertEquals(
+                listOf(Sofia.linksWrongChannel(TEST_CHANNEL.name)),
+                response.map { it.value },
+                command,
+            )
+        }
+    }
 }

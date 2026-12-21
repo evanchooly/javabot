@@ -3,7 +3,6 @@ package javabot.operations
 import com.antwerkz.sofia.Sofia
 import jakarta.inject.Inject
 import jakarta.inject.Singleton
-import java.time.LocalDateTime
 import java.util.Locale
 import javabot.Javabot
 import javabot.Message
@@ -80,7 +79,16 @@ constructor(
                     }
                 }
                 if (factoid != null) {
-                    if (factoid.locked && !admin) {
+                    val value =
+                        if (message.startsWith("<see>")) message.lowercase(Locale.getDefault())
+                        else message
+                    val old =
+                        if (redefine) factoidDao.redefine(factoid.id, value, event.user.nick, admin)
+                        else null
+                    val locked = if (redefine) old == null else factoid.locked && !admin
+                    if (redefine && old == null && !factoidDao.hasFactoid(key)) {
+                        responses.add(Message(event, Sofia.factoidUnknown(key)))
+                    } else if (locked) {
                         changeDao.logChangingLockedFactoid(
                             event.user.nick,
                             key,
@@ -88,24 +96,17 @@ constructor(
                         )
                         responses.add(Message(event, Sofia.factoidLocked(event.user.nick)))
                     } else if (!exists || redefine) {
-                        val oldValue = factoid.value
-                        factoid.value = message
-                        if (factoid.value.startsWith("<see>")) {
-                            factoid.value = factoid.value.lowercase(Locale.getDefault())
-                        }
-                        if (redefine) {
-                            factoid.userName = event.user.nick
-                            factoid.updated = LocalDateTime.now()
-                        }
-                        if (factoid.id != null) {
+                        if (old != null) {
                             changeDao.logFactoidChanged(
                                 event.user.nick,
                                 factoid.name,
-                                oldValue,
+                                old.value,
                                 message,
                                 channelDao.location(channel),
                             )
                         } else {
+                            factoid.value = value
+                            factoidDao.save(factoid)
                             changeDao.logFactoidAdded(
                                 event.user.nick,
                                 factoid.name,
@@ -113,7 +114,6 @@ constructor(
                                 channelDao.location(channel),
                             )
                         }
-                        factoidDao.save(factoid)
                         responses.add(Message(event, Sofia.ok(event.user.nick)))
                     }
                 }

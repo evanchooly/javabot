@@ -5,14 +5,18 @@ import com.google.common.collect.ImmutableMap.of
 import com.jayway.awaitility.Duration
 import io.quarkus.test.junit.QuarkusTest
 import jakarta.inject.Inject
+import jakarta.inject.Provider
 import java.util.concurrent.TimeUnit.SECONDS
 import java.util.stream.Stream
 import javabot.dao.FactoidDao
+import javabot.dao.NickServDao
 import javabot.mocks.MockIrcChannel
 import javabot.mocks.MockIrcUser
 import javabot.mocks.MockUserHostmask
+import javabot.model.JavabotUser
 import javabot.qtest.dao.LogsDaoTest
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.Arguments
@@ -22,6 +26,7 @@ import org.pircbotx.hooks.events.PrivateMessageEvent
 
 @QuarkusTest
 class IrcAdapterTest : BaseTest() {
+    @Inject private lateinit var nickServDao: NickServDao
     @Inject private lateinit var ircAdapter: IrcAdapter
     @Inject private lateinit var factoidDao: FactoidDao
     val testIrcChannel: MockIrcChannel by lazy { MockIrcChannel(ircBot.get(), TEST_CHANNEL.name) }
@@ -131,5 +136,22 @@ class IrcAdapterTest : BaseTest() {
             )
         )
         assertEquals("${TARGET_USER.nick}, ouch", messages.get(duration)[0])
+    }
+
+    @Test
+    fun tellSomeoneTheServerDoesNotKnow() {
+        assertEquals("nobody", ircAdapter.getUser("nobody").nick)
+        // the mock adapter replaces isOnCommonChannel()
+        val realAdapter =
+            IrcAdapter(
+                nickServDao,
+                logsDao,
+                channelDao,
+                adminDao,
+                Provider<Javabot> { bot },
+                bot.configDao,
+                ircBot,
+            )
+        assertFalse(realAdapter.isOnCommonChannel(JavabotUser("nobody")))
     }
 }

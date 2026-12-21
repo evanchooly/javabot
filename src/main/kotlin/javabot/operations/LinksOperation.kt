@@ -139,6 +139,8 @@ constructor(
                     responses.add(Message(event, Sofia.linksRejectedNoUrl()))
                 }
             }
+        } catch (e: WrongChannelException) {
+            responses.add(Message(event, Sofia.linksWrongChannel(e.channelName)))
         } catch (e: NoChannelException) {
             responses.add(Message(event, Sofia.linksNoChannel()))
         }
@@ -172,6 +174,8 @@ constructor(
                     responses.add(Message(event, Sofia.linksNotFound(key)))
                 }
             }
+        } catch (e: WrongChannelException) {
+            responses.add(Message(event, Sofia.linksWrongChannel(e.channelName)))
         } catch (e: NoChannelException) {
             responses.add(Message(event, Sofia.linksNoChannel()))
         } catch (e: NoMessageKeyException) {

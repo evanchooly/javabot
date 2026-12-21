@@ -6,6 +6,7 @@ import java.io.ByteArrayOutputStream
 import java.time.LocalDateTime
 import javabot.model.Change
 import net.htmlparser.jericho.Source
+import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 
 @QuarkusTest
@@ -44,5 +45,17 @@ class ChangesViewTest : ViewsTest() {
             change.changeDate = LocalDateTime.now()
             changeDao.save(change)
         }
+    }
+
+    @Test
+    fun searchTextIsNotAPattern() {
+        changeDao.deleteAll()
+        changeDao.save(Change("println(x) changed"))
+        changeDao.save(Change("println changed"))
+
+        assertEquals(1, changeDao.count("(", null))
+        assertEquals(1, changeDao.count("println(x)", null))
+        assertEquals(0, changeDao.count("print.*", null))
+        templateService.createChangesView(mockSessionToken(false), 0, "(", null).render()
     }
 }

@@ -6,12 +6,18 @@ import jakarta.inject.Inject
 import java.util.stream.Stream
 import javabot.BaseTest
 import javabot.Message
+import javabot.commands.LockFactoid
+import javabot.commands.UnlockFactoid
 import javabot.dao.FactoidDao
 import javabot.dao.NickServDao
+import javabot.operations.AddFactoidOperation
 import javabot.operations.ForgetFactoidOperation
 import javabot.qtest.dao.LogsDaoTest
 import javabot.registerIrcUser
+import kotlin.concurrent.thread
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertNull
+import org.junit.jupiter.api.Test
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.Arguments
 import org.junit.jupiter.params.provider.MethodSource
@@ -22,6 +28,10 @@ class LockFactoidTest : BaseTest() {
     @Inject private lateinit var nickServDao: NickServDao
     @Inject private lateinit var factoidDao: FactoidDao
     @Inject private lateinit var forgetFactoid: ForgetFactoidOperation
+
+    @Inject private lateinit var lockFactoid: LockFactoid
+    @Inject private lateinit var unlockFactoid: UnlockFactoid
+    @Inject private lateinit var addFactoid: AddFactoidOperation
 
     companion object {
         @JvmStatic
@@ -71,5 +81,44 @@ class LockFactoidTest : BaseTest() {
         } finally {
             factoidDao.delete(TEST_USER.nick, name, LogsDaoTest.CHANNEL_NAME)
         }
+    }
+
+    @Test
+    fun lockAndEditAtTheSameTime() {
+        repeat(30) { round ->
+            for (lock in listOf(true, false)) {
+                factoidDao.deleteAll()
+                factoidDao.addFactoid(TEST_USER.nick, "race", "old", LogsDaoTest.CHANNEL_NAME)
+                factoidDao.setLocked(factoidDao.getFactoid("race")!!.id, !lock)
+                val command = if (lock) "lockFactoid" else "unlockFactoid"
+                val threads =
+                    listOf(
+                        thread {
+                            (if (lock) lockFactoid else unlockFactoid).handleMessage(
+                                message("~admin $command race")
+                            )
+                        },
+                        thread { addFactoid.handleMessage(message("~no, race is new")) },
+                    )
+                threads.forEach { it.join() }
+
+                val factoid = factoidDao.getFactoid("race")!!
+                assertEquals(lock, factoid.locked, "$command, round $round")
+                assertEquals("new", factoid.value, "$command, round $round")
+                assertEquals("NEW", factoid.upperValue)
+            }
+        }
+    }
+
+    @Test
+    fun redefineSkipsAFactoidLockedInTheMeantime() {
+        factoidDao.deleteAll()
+        val id = factoidDao.addFactoid(TEST_USER.nick, "race", "old", "#x").id
+        factoidDao.setLocked(id, true)
+
+        assertNull(factoidDao.redefine(id, "new", "bob", false))
+        assertEquals("old", factoidDao.getFactoid("race")!!.value)
+        assertEquals("old", factoidDao.redefine(id, "new", "bob", true)!!.value)
+        assertEquals("bob", factoidDao.getFactoid("race")!!.userName)
     }
 }

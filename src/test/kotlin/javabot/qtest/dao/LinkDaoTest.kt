@@ -8,6 +8,7 @@ import javabot.model.Link
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNotNull
+import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Assertions.fail
 import org.junit.jupiter.api.Test
@@ -106,5 +107,16 @@ class LinkDaoTest : BaseServiceTest() {
 
         assertEquals(2, links.size)
         assertTrue(links[0].updated.isBefore(links[1].updated))
+    }
+
+    @Test
+    fun channelNamesAreNotPatterns() {
+        linkDao.deleteAll()
+        linkDao.addLink("#javascript", "botuser", "http://js.example", "js")
+        linkDao.addLink("##java", "botuser", "http://java.example", "java")
+
+        assertEquals(emptyList<Link>(), linkDao.unapprovedLinks("#java"))
+        val id = linkDao.unapprovedLinks("#javascript").single().id.toString()
+        assertThrows(IllegalArgumentException::class.java) { linkDao.approveLink("#java", id) }
     }
 }

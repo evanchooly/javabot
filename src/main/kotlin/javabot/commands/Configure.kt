@@ -14,13 +14,22 @@ import javabot.dao.ConfigDao
 class Configure @Inject constructor(bot: Javabot, adminDao: AdminDao, var configDao: ConfigDao) :
     AdminCommand(bot, adminDao) {
 
-    @Parameter(names = arrayOf("--property")) lateinit var property: String
-    @Parameter(names = arrayOf("--value")) lateinit var value: String
+    @Parameter(names = arrayOf("--property")) var property: String? = null
+    @Parameter(names = arrayOf("--value")) var value: String? = null
+
+    override fun parse(params: MutableList<String>) {
+        // this is a singleton: forget the options of the previous call
+        property = null
+        value = null
+        super.parse(params)
+    }
 
     override fun execute(event: Message): List<Message> {
         val responses = arrayListOf<Message>()
         val config = configDao.get()
-        if (!this::property.isInitialized || !this::value.isInitialized) {
+        val property = property
+        val value = value
+        if (property == null || value == null) {
             responses.add(Message(event.user, config.toString()))
         } else {
             try {
