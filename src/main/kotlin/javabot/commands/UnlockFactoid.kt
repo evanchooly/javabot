@@ -15,7 +15,8 @@ class UnlockFactoid
 constructor(bot: Javabot, adminDao: AdminDao, var factoidDao: FactoidDao) :
     AdminCommand(bot, adminDao) {
 
-    @Parameter lateinit var args: MutableList<String>
+    // required: without a name, the singleton would still have the one of the previous call
+    @Parameter(required = true) lateinit var args: MutableList<String>
 
     /*
         override
