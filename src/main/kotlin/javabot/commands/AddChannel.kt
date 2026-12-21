@@ -42,11 +42,10 @@ class AddChannel @Inject constructor(bot: Javabot, adminDao: AdminDao, var chann
                     else Sofia.adminJoiningChannel(channelName),
                 )
             )
-            if (channel.key != null) {
-                bot.joinChannel(channel)
-            }
-
-            responses.add(Message(channel, event, Sofia.adminJoinedChannel(event.user.nick)))
+            bot.joinChannel(channel)
+            // sent directly, right after the JOIN: a response needs a channel that the server has
+            // already confirmed
+            bot.message(channel.name, Sofia.adminJoinedChannel(event.user.nick))
         } else {
             responses.add(Message(event, Sofia.adminBadChannelName()))
         }

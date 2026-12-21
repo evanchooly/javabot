@@ -40,4 +40,24 @@ class ConfigureTest : BaseTest() {
 
         assertEquals(10, configDao.get().throttleThreshold)
     }
+
+    @Test
+    fun noArgumentsAfterAChangeOnlyShowsTheConfig() {
+        val threshold = configDao.get().throttleThreshold
+        try {
+            operation.handleMessage(
+                message("~admin configure --property=throttleThreshold --value=15")
+            )
+            for (args in listOf("", " --property=throttleThreshold", " --value=7")) {
+                val response = operation.handleMessage(message("~admin configure$args"))
+                assertEquals(listOf(configDao.get().toString()), response.map { it.value })
+            }
+            assertEquals(15, configDao.get().throttleThreshold)
+        } finally {
+            configDao.get().let {
+                it.throttleThreshold = threshold
+                configDao.save(it)
+            }
+        }
+    }
 }

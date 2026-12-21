@@ -9,8 +9,9 @@ import jakarta.inject.Inject
 import jakarta.inject.Singleton
 import javabot.JavabotConfig
 import javabot.dao.geocode.model.GeocodeResponse
-import javabot.dao.util.CallLimiter
+import javabot.operations.throttle.BotRateLimiter
 import javabot.service.HttpService
+import kotlin.time.Duration.Companion.days
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.toJavaDuration
 
@@ -18,7 +19,11 @@ import kotlin.time.toJavaDuration
 class GeocodeDao
 @Inject
 constructor(private val javabotConfig: JavabotConfig, private val httpService: HttpService) {
-    private val limiter = CallLimiter.create() // limit to 850 every day
+    companion object {
+        private const val DAILY_LIMIT = 1000
+    }
+
+    private val limiter = BotRateLimiter(DAILY_LIMIT, 1.days.inWholeMilliseconds)
     private val baseUrl =
         "https://maps.googleapis.com/maps/api/geocode/json?key=${javabotConfig.googleAPI()}&address="
 
@@ -54,8 +59,8 @@ constructor(private val javabotConfig: JavabotConfig, private val httpService: H
                                     }
                                 } else {
                                     throw Exception(
-                                        "Too many requests: geocode service is limited to ${limiter.allowed} for " +
-                                            "every ${limiter.span} ${limiter.period}"
+                                        "Too many requests: geocode service is limited to " +
+                                            "$DAILY_LIMIT a day"
                                     )
                                 }
                             } else {

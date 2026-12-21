@@ -227,8 +227,13 @@ constructor(
     }
 
     open fun isOnCommonChannel(user: JavabotUser): Boolean {
-        val target = ircBot.get().userChannelDao.getUser(user.nick)
-        return !ircBot.get().userChannelDao.getChannels(target).isEmpty()
+        return try {
+            val target = ircBot.get().userChannelDao.getUser(user.nick)
+            !ircBot.get().userChannelDao.getChannels(target).isEmpty()
+        } catch (e: DaoException) {
+            // no such user on the server
+            false
+        }
     }
 
     open fun send(channel: Channel, value: String) {
@@ -256,7 +261,12 @@ constructor(
     }
 
     open fun getUser(nick: String): JavabotUser {
-        return ircBot.get().userChannelDao.getUser(nick).toJavabot()
+        return try {
+            ircBot.get().userChannelDao.getUser(nick).toJavabot()
+        } catch (e: DaoException) {
+            // no such user on the server
+            JavabotUser(nick)
+        }
     }
 
     open fun isConnected(): Boolean {

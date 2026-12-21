@@ -12,6 +12,7 @@ import dev.morphia.query.filters.Filters.regex
 import jakarta.inject.Inject
 import jakarta.inject.Singleton
 import java.time.LocalDateTime
+import java.util.regex.Pattern
 import javabot.dao.util.QueryParam
 import javabot.model.Change
 
@@ -66,7 +67,7 @@ class ChangeDao @Inject constructor(ds: Datastore) : BaseDao<Change>(ds, Change:
     ): Query<Change> {
         val query = ds.find(Change::class.java, options)
         if (message != null) {
-            query.filter(regex("message", message))
+            query.filter(regex("message", Pattern.quote(message)))
         }
         if (date != null) {
             query.filter(eq("changeDate", date))

@@ -5,6 +5,8 @@ import jakarta.enterprise.inject.Alternative
 import jakarta.inject.Inject
 import jakarta.inject.Provider
 import jakarta.inject.Singleton
+import java.util.concurrent.CopyOnWriteArrayList
+import java.util.concurrent.CopyOnWriteArraySet
 import javabot.Javabot
 import javabot.Messages
 import javabot.OfflineAdapter
@@ -34,6 +36,10 @@ constructor(
 ) : OfflineAdapter(nickServDao, logsDao, channelDao, adminDao, javabot, configDao, ircBot) {
     val channels = mutableMapOf("#jbunittest" to mutableSetOf("botuser"))
 
+    /** What was sent to the server, in order. */
+    val sent = CopyOnWriteArrayList<String>()
+    private val left = CopyOnWriteArraySet<String>()
+
     override fun startBot() {}
 
     override fun isConnected(): Boolean {
@@ -41,7 +47,7 @@ constructor(
     }
 
     override fun isBotOnChannel(name: String): Boolean {
-        return true
+        return name !in left
     }
 
     override fun log(value: String) {
@@ -60,15 +66,22 @@ constructor(
         throw UnsupportedOperationException("action")
     }
 
-    override fun joinChannel(channel: Channel) {}
+    override fun joinChannel(channel: Channel) {
+        left.remove(channel.name)
+        sent.add("join ${channel.name}")
+    }
 
-    override fun leave(channel: Channel, user: JavabotUser) {}
+    override fun leave(channel: Channel, user: JavabotUser) {
+        left.add(channel.name)
+        sent.add("part ${channel.name}")
+    }
 
     override fun isOnCommonChannel(user: JavabotUser): Boolean {
         throw UnsupportedOperationException("isOnCommonChannel")
     }
 
     override fun message(target: String, message: String) {
+        sent.add("message $target")
         messages.add(message)
     }
 

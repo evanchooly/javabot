@@ -11,7 +11,6 @@ import dev.morphia.query.filters.Filters.regex
 import jakarta.inject.Inject
 import jakarta.inject.Singleton
 import java.time.LocalDateTime
-import java.util.regex.Pattern
 import java.util.regex.PatternSyntaxException
 import javabot.dao.util.QueryParam
 import javabot.model.Link
@@ -48,11 +47,7 @@ constructor(ds: Datastore, var changeDao: ChangeDao, var configDao: ConfigDao) :
 
         val query = ds.find(Link::class.java, options)
         if (filter.channel != "") {
-            try {
-                query.filter(regex("channel", Pattern.compile(filter.channel)))
-            } catch (_: PatternSyntaxException) {
-                Sofia.logFactoidInvalidSearchValue(filter.channel)
-            }
+            query.filter(eq("channel", filter.channel))
         }
 
         if (filter.url != "") {

@@ -13,7 +13,7 @@ import kotlin.time.Duration.Companion.days
 import kotlin.time.toJavaDuration
 
 @Singleton
-class ChatGPTDao @Inject constructor(javabotConfig: JavabotConfig) {
+open class ChatGPTDao @Inject constructor(javabotConfig: JavabotConfig) {
     private val gpt = GPT(javabotConfig.chatGptKey())
 
     private val limiter: BotRateLimiter =
@@ -24,9 +24,13 @@ class ChatGPTDao @Inject constructor(javabotConfig: JavabotConfig) {
             .expireAfterWrite(1.days.toJavaDuration())
             .build<String, BaseGPTResponse>()
 
-    private fun getGPTResponse(prompts: List<GPTMessage>): BaseGPTResponse = gpt.query(prompts)
+    protected open fun getGPTResponse(prompts: List<GPTMessage>): BaseGPTResponse =
+        gpt.query(prompts)
 
     fun sendPromptToChatGPT(key: String, prompts: List<GPTMessage>): String? {
+        queryCache.getIfPresent(key)?.let {
+            return it.first()
+        }
         return if (limiter.tryAcquire()) {
             queryCache.get(key) { getGPTResponse(prompts) }.first()
         } else {

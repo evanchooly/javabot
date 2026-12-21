@@ -32,8 +32,7 @@ constructor(bot: Javabot, adminDao: AdminDao, var factoidDao: FactoidDao) :
         if (factoid == null) {
             responses.add(Message(event, Sofia.factoidUnknown(factoidName)))
         } else {
-            factoid.locked = false
-            factoidDao.save(factoid)
+            factoidDao.setLocked(factoid.id, false)
             responses.add(Message(event, "${factoidName} unlocked."))
         }
 

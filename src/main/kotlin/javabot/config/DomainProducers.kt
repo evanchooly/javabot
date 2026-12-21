@@ -2,10 +2,12 @@ package javabot.config
 
 import com.antwerkz.sofia.Sofia
 import com.mongodb.MongoClientSettings
+import com.mongodb.MongoException
 import com.mongodb.ServerAddress
 import com.mongodb.client.MongoClient
 import com.mongodb.client.MongoClients
 import dev.morphia.Datastore
+import dev.morphia.DatastoreImpl
 import dev.morphia.Morphia
 import dev.morphia.config.ManualMorphiaConfig
 import jakarta.enterprise.context.ApplicationScoped
@@ -16,9 +18,13 @@ import javabot.model.javadoc.JavadocClass
 import net.thauvin.erik.bitly.Bitly
 import org.aeonbits.owner.Config.Key
 import org.aeonbits.owner.ConfigFactory
+import org.slf4j.LoggerFactory
 
 @ApplicationScoped
 class DomainProducers {
+    companion object {
+        private val LOG = LoggerFactory.getLogger(DomainProducers::class.java)
+    }
 
     @Produces
     @ApplicationScoped
@@ -47,16 +53,34 @@ class DomainProducers {
     @Produces
     @ApplicationScoped
     fun datastore(mongoClient: MongoClient, config: JavabotConfig): Datastore {
-        return Morphia.createDatastore(
-            mongoClient,
-            ManualMorphiaConfig()
-                .database(config.databaseName())
-                .enablePolymorphicQueries(true)
-                .autoImportModels(true)
-                .packages(
-                    listOf(JavadocClass::class.java.packageName, Factoid::class.java.packageName)
-                ),
-        )
+        val datastore =
+            Morphia.createDatastore(
+                mongoClient,
+                ManualMorphiaConfig()
+                    .database(config.databaseName())
+                    .enablePolymorphicQueries(true)
+                    .autoImportModels(true)
+                    .packages(
+                        listOf(
+                            JavadocClass::class.java.packageName,
+                            Factoid::class.java.packageName,
+                        )
+                    ),
+            )
+        createIndexes(datastore as DatastoreImpl)
+        return datastore
+    }
+
+    // one collection at a time, so that old duplicates in one don't stop the bot or the other
+    // indexes
+    private fun createIndexes(datastore: DatastoreImpl) {
+        for (entity in datastore.mapper.mappedEntities) {
+            try {
+                datastore.ensureIndexes(entity.type)
+            } catch (e: MongoException) {
+                LOG.error("Could not create the indexes for ${entity.type.simpleName}", e)
+            }
+        }
     }
 
     // @Dependent (the CDI default pseudo-scope, so no scope annotation here), not

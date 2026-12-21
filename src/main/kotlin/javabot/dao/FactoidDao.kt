@@ -2,6 +2,7 @@ package javabot.dao
 
 import com.antwerkz.sofia.Sofia
 import com.mongodb.client.model.ReturnDocument.AFTER
+import com.mongodb.client.model.ReturnDocument.BEFORE
 import com.mongodb.client.result.DeleteResult
 import dev.morphia.Datastore
 import dev.morphia.DeleteOptions
@@ -11,6 +12,7 @@ import dev.morphia.query.FindOptions
 import dev.morphia.query.Query
 import dev.morphia.query.filters.Filter
 import dev.morphia.query.filters.Filters.eq
+import dev.morphia.query.filters.Filters.ne
 import dev.morphia.query.filters.Filters.or
 import dev.morphia.query.updates.UpdateOperators.inc
 import dev.morphia.query.updates.UpdateOperators.set
@@ -98,6 +100,27 @@ constructor(ds: Datastore, var changeDao: ChangeDao, var configDao: ConfigDao) :
         ds.find(Factoid::class.java)
             .filter(eq("_id", factoid.id))
             .update(UpdateOptions(), inc("usage"))
+    }
+
+    /**
+     * Updates only the fields that change: saving the whole factoid would undo a concurrent lock.
+     *
+     * @return the factoid as it was before, or null if it is gone or locked
+     */
+    fun redefine(id: ObjectId?, value: String, userName: String, evenIfLocked: Boolean): Factoid? {
+        require(value != "") { Sofia.factoidCantBeBlank("value") }
+        val query = ds.find(Factoid::class.java).filter(eq("_id", id))
+        if (!evenIfLocked) {
+            query.filter(ne("locked", true))
+        }
+        return query.modify(
+            ModifyOptions().returnDocument(BEFORE),
+            set("value", value),
+            set("upperValue", value.uppercase(Locale.getDefault())),
+            set("userName", userName),
+            set("upperUserName", userName.uppercase(Locale.getDefault())),
+            set("updated", LocalDateTime.now()),
+        )
     }
 
     fun setLocked(id: ObjectId?, locked: Boolean) {
