@@ -10,6 +10,7 @@ import javabot.operations.GetFactoidOperation
 import javabot.operations.InfoOperation
 import javabot.qtest.dao.LogsDaoTest
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 @QuarkusTest
@@ -27,6 +28,7 @@ class InfoOperationTest : BaseTest() {
             val now = LocalDateTime.of(2014, 3, 23, 21, 12)
             factoidDao.addFactoid(user, key, value, LogsDaoTest.CHANNEL_NAME, now)
             val format = now.format(DateTimeFormatter.ofPattern(InfoOperation.INFO_DATE_FORMAT))
+            assertTrue(format.endsWith(" at 21:12"), format)
             var response = operation.handleMessage(message("~info " + key))
             assertEquals(
                 "${key} was added by: ${user} on ${format} and has a literal value of: ${value}",

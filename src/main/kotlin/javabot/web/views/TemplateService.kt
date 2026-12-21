@@ -347,8 +347,8 @@ constructor(
     }
 
     companion object {
-        val DATE_TIME_FORMATTER: DateTimeFormatter = DateTimeFormatter.ofPattern("yyyy.MM.dd hh:mm")
-        val LOG_FORMAT: DateTimeFormatter = DateTimeFormatter.ofPattern("hh:mm")
+        val DATE_TIME_FORMATTER: DateTimeFormatter = DateTimeFormatter.ofPattern("yyyy.MM.dd HH:mm")
+        val LOG_FORMAT: DateTimeFormatter = DateTimeFormatter.ofPattern("HH:mm")
         const val ITEMS_PER_PAGE = 50
         private val IMAGE_403 = arrayOf("403_1.gif", "403_2.gif", "403_3.gif")
         private val IMAGE_404 = arrayOf("404_1.gif", "404_2.gif", "404_3.gif", "404_4.gif")
