@@ -121,11 +121,8 @@ Maven build.
       seam being removed.
 
 ## Code
-- [ ] Unhandled `TODO()` calls that throw `NotImplementedError` at runtime:
-      `JavadocClassVisitor.kt:132` (`JAVA6 -> TODO()`) and `:240`
-      (`else -> TODO("... not mapped")`). The first is reachable:
-      `JavadocType.kt:27` picks `JAVA6` for docs built with JDK 1.6, so loading
-      such an API fails. It is also an `Error`, not an `Exception`, so
+- [ ] An unhandled `TODO("... not mapped")` in `JavadocClassVisitor.mapDescriptor`
+      throws a `NotImplementedError`. That is an `Error`, not an `Exception`, so
       `Javabot.submitEvent` doesn't catch it and the event is never marked as
       failed.
 - [ ] Open TODOs: `KarmaOperation.kt:70` (the "tell" case is already handled a few
