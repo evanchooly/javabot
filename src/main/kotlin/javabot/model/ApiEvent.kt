@@ -82,7 +82,12 @@ class ApiEvent : AdminEvent {
             api = apiDao.find(name)
         }
         api?.let {
-            File("javadoc/${it.name}/${it.version}/").deleteRecursively()
+            val root = File("javadoc").canonicalFile
+            val folder = File(root, "${it.name}/${it.version}").canonicalFile
+            // an API saved without a name or version would take the docs of others with it
+            if (folder.parentFile?.parentFile == root) {
+                folder.deleteRecursively()
+            }
             apiDao.delete(it)
             it.id = ObjectId()
         }

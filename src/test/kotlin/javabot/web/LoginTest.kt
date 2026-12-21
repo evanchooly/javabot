@@ -120,6 +120,23 @@ class LoginTest : BaseTest() {
     }
 
     @Test
+    fun apisNeedANameAndAVersion() {
+        val client = login(BOT_EMAIL)
+        val count = apiDao.findAll().size
+        for (form in
+            listOf(
+                "name=&groupId=&artifactId=&version=",
+                "name=bad&groupId=&artifactId=&version=",
+                "name=&groupId=g&artifactId=&version=1",
+                "name=..&groupId=g&artifactId=a&version=1",
+                "name=bad&groupId=g&artifactId=a&version=../..",
+            )) {
+            assertEquals(400, client.postForm("/admin/addApi", form).statusCode(), form)
+        }
+        assertEquals(count, apiDao.findAll().size)
+    }
+
+    @Test
     fun othersAreKeptOut() {
         adminDao.getAdminByEmailAddress(UNVERIFIED)
             ?: adminDao.save(Admin("unverified", UNVERIFIED, "host", false))
@@ -153,14 +170,13 @@ class LoginTest : BaseTest() {
     private fun owner() = adminDao.getAdminByEmailAddress(BOT_EMAIL)!!
 
     private fun HttpClient.saveAdmin(ircName: String, email: String, id: ObjectId? = null) =
+        postForm("/admin/add", "id=${id ?: ""}&ircName=$ircName&hostName=host&emailAddress=$email")
+
+    private fun HttpClient.postForm(path: String, form: String): HttpResponse<String> =
         send(
-            HttpRequest.newBuilder(baseUri.resolve("/admin/add"))
+            HttpRequest.newBuilder(baseUri.resolve(path))
                 .header("Content-Type", "application/x-www-form-urlencoded")
-                .POST(
-                    BodyPublishers.ofString(
-                        "id=${id ?: ""}&ircName=$ircName&hostName=host&emailAddress=$email"
-                    )
-                )
+                .POST(BodyPublishers.ofString(form))
                 .build(),
             BodyHandlers.ofString(),
         )

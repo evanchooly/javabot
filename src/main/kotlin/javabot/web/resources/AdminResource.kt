@@ -232,12 +232,23 @@ constructor(
         @FormParam("version") version: String?,
     ): TemplateInstance {
         val current = currentAdmin()
-        version?.let {
-            val apiName = name ?: artifactId ?: throw WebApplicationException(400)
-            val api = JavadocApi(config, apiName, groupId ?: "", artifactId ?: "", version)
-            apiDao.save(api)
-            javabot.submitEvent(ApiEvent.add(current.emailAddress, api))
+        // a browser sends "" for a field that was left empty
+        val apiName = name?.trim().orEmpty().ifEmpty { artifactId?.trim().orEmpty() }
+        val apiVersion = version?.trim().orEmpty()
+        // both become folder names
+        if (listOf(apiName, apiVersion).any { it in listOf("", ".", "..") || "/" in it }) {
+            throw WebApplicationException(400)
         }
+        val api =
+            JavadocApi(
+                config,
+                apiName,
+                groupId?.trim().orEmpty(),
+                artifactId?.trim().orEmpty(),
+                apiVersion,
+            )
+        apiDao.save(api)
+        javabot.submitEvent(ApiEvent.add(current.emailAddress, api))
 
         return javadoc()
     }
