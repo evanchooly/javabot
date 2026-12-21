@@ -33,7 +33,6 @@ import javabot.dao.util.QueryParam
 import javabot.model.Admin
 import javabot.model.Channel
 import javabot.model.Factoid
-import javabot.web.model.InMemoryUserCache.INSTANCE
 import javabot.web.resources.BotResource
 
 /**
@@ -69,13 +68,15 @@ constructor(
     private val error404Template: Template = engine.getTemplate("error/404.html")
     private val error500Template: Template = engine.getTemplate("error/500.html")
 
+    // Every page takes the email of the user who is logged in, or null.
+
     // Index view
-    fun createIndexView(sessionToken: String?): TemplateInstance {
-        return mainTemplate.data(shellData(sessionToken))
+    fun createIndexView(email: String?): TemplateInstance {
+        return mainTemplate.data(shellData(email))
     }
 
     // Factoids view
-    fun createFactoidsView(sessionToken: String?, page: Int, filter: Factoid): TemplateInstance {
+    fun createFactoidsView(email: String?, page: Int, filter: Factoid): TemplateInstance {
         val pageData = PageData(page, factoidDao.countFiltered(filter), ITEMS_PER_PAGE)
         val factoids =
             factoidDao.getFactoidsFiltered(
@@ -83,7 +84,7 @@ constructor(
                 filter,
             )
 
-        val data = shellData(sessionToken)
+        val data = shellData(email)
         data["contentTemplate"] = "paged.html"
         data["pagedView"] = "factoids.html"
         data.putAll(pagedData(pageData, factoids))
@@ -97,11 +98,11 @@ constructor(
     }
 
     // Karma view
-    fun createKarmaView(sessionToken: String?, page: Int): TemplateInstance {
+    fun createKarmaView(email: String?, page: Int): TemplateInstance {
         val pageData = PageData(page, karmaDao.count(), ITEMS_PER_PAGE)
         val karmaList = karmaDao.list(QueryParam(pageData.index, ITEMS_PER_PAGE, "value", false))
 
-        val data = shellData(sessionToken)
+        val data = shellData(email)
         data["contentTemplate"] = "paged.html"
         data["pagedView"] = "karma.html"
         data.putAll(pagedData(pageData, karmaList))
@@ -110,7 +111,7 @@ constructor(
 
     // Changes view
     fun createChangesView(
-        sessionToken: String?,
+        email: String?,
         page: Int,
         message: String?,
         date: LocalDateTime?,
@@ -123,7 +124,7 @@ constructor(
                 date,
             )
 
-        val data = shellData(sessionToken)
+        val data = shellData(email)
         data["contentTemplate"] = "paged.html"
         data["pagedView"] = "changes.html"
         data.putAll(pagedData(pageData, changes))
@@ -135,12 +136,8 @@ constructor(
     }
 
     // Logs view
-    fun createLogsView(
-        sessionToken: String?,
-        channel: String,
-        date: LocalDateTime,
-    ): TemplateInstance {
-        val logs = logsDao.findByChannel(channel, date, isAdmin(sessionToken))
+    fun createLogsView(email: String?, channel: String, date: LocalDateTime): TemplateInstance {
+        val logs = logsDao.findByChannel(channel, date, isAdmin(email))
         // Filter the log content
         for (log in logs) {
             log.message =
@@ -151,7 +148,7 @@ constructor(
         val yesterday = BotResource.FORMAT.format(date.minusDays(1))
         val tomorrow = BotResource.FORMAT.format(date.plusDays(1))
 
-        val data = shellData(sessionToken)
+        val data = shellData(email)
         data["contentTemplate"] = "logs.html"
         data["logs"] = logs
         data["channel"] = channel
@@ -162,12 +159,8 @@ constructor(
     }
 
     // Admin index view
-    fun createAdminIndexView(
-        sessionToken: String?,
-        current: Admin,
-        editing: Admin?,
-    ): TemplateInstance {
-        val data = shellData(sessionToken)
+    fun createAdminIndexView(email: String?, current: Admin, editing: Admin?): TemplateInstance {
+        val data = shellData(email)
         data["contentTemplate"] = "admin/index.html"
         data["current"] = current
         data["editing"] = editing
@@ -176,12 +169,12 @@ constructor(
     }
 
     // Configuration view
-    fun createConfigurationView(sessionToken: String?): TemplateInstance {
+    fun createConfigurationView(email: String?): TemplateInstance {
         val config = configDao.get()
         val operations = javabot.getAllOperations().values.sortedBy { it.getName() }
         val currentOps = config.operations.toSet()
 
-        val data = shellData(sessionToken)
+        val data = shellData(email)
         data["contentTemplate"] = "admin/configuration.html"
         data["configuration"] = config
         data["operations"] = operations
@@ -190,16 +183,16 @@ constructor(
     }
 
     // Channel edit view
-    fun createChannelEditView(sessionToken: String?, channel: Channel): TemplateInstance {
-        val data = shellData(sessionToken)
+    fun createChannelEditView(email: String?, channel: Channel): TemplateInstance {
+        val data = shellData(email)
         data["contentTemplate"] = "admin/editChannel.html"
         data["channel"] = channel
         return mainTemplate.data(data)
     }
 
     // Javadoc admin view
-    fun createJavadocAdminView(sessionToken: String?): TemplateInstance {
-        val data = shellData(sessionToken)
+    fun createJavadocAdminView(email: String?): TemplateInstance {
+        val data = shellData(email)
         data["contentTemplate"] = "admin/javadoc.html"
         return mainTemplate.data(data)
     }
@@ -218,12 +211,12 @@ constructor(
     }
 
     // Data shared by every page that renders through main.html
-    private fun shellData(sessionToken: String?): MutableMap<String, Any?> {
+    private fun shellData(email: String?): MutableMap<String, Any?> {
         return mutableMapOf(
             "factoidCount" to factoidDao.count(),
-            "loggedIn" to isLoggedIn(sessionToken),
-            "isAdmin" to isAdmin(sessionToken),
-            "channels" to channelDao.getChannels(isAdmin(sessionToken)),
+            "loggedIn" to (email != null),
+            "isAdmin" to isAdmin(email),
+            "channels" to channelDao.getChannels(isAdmin(email)),
             "currentChannel" to "",
             "apis" to apiDao.findAll(),
             "sofia" to Sofia,
@@ -247,13 +240,8 @@ constructor(
         )
     }
 
-    private fun isLoggedIn(sessionToken: String?): Boolean {
-        return INSTANCE.getBySessionToken(sessionToken) != null
-    }
-
-    private fun isAdmin(sessionToken: String?): Boolean {
-        val user = INSTANCE.getBySessionToken(sessionToken)
-        return user != null && adminDao.getAdminByEmailAddress(user.email) != null
+    private fun isAdmin(email: String?): Boolean {
+        return email != null && adminDao.getAdminByEmailAddress(email) != null
     }
 
     private fun getRandomImage(images: Array<String>): String {

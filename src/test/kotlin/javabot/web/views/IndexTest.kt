@@ -20,7 +20,7 @@ class IndexTest : ViewsTest() {
     @Throws(IOException::class)
     protected fun find(loggedIn: Boolean) {
         val output = ByteArrayOutputStream()
-        val templateInstance = templateService.createIndexView(mockSessionToken(loggedIn))
+        val templateInstance = templateService.createIndexView(if (loggedIn) BOT_EMAIL else null)
         val html = templateInstance.render()
         output.write(html.toByteArray())
 

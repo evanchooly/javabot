@@ -4,9 +4,6 @@ import io.quarkus.oidc.IdToken
 import io.quarkus.security.identity.SecurityIdentity
 import jakarta.enterprise.context.RequestScoped
 import jakarta.inject.Inject
-import java.util.UUID
-import javabot.web.model.InMemoryUserCache.INSTANCE
-import javabot.web.model.User
 import org.eclipse.microprofile.jwt.Claims
 import org.eclipse.microprofile.jwt.JsonWebToken
 
@@ -28,18 +25,6 @@ class CurrentUser @Inject constructor(private val identity: SecurityIdentity) {
             null
         } else {
             idToken.getClaim<String?>(Claims.email.name)
-        }
-    }
-
-    /**
-     * Key for the lookups in TemplateService. It is random and never leaves the server, so nobody
-     * can guess it.
-     */
-    val sessionToken: String? by lazy {
-        email?.let {
-            val user = User(UUID.randomUUID(), it, it)
-            INSTANCE.put(user)
-            user.sessionToken.toString()
         }
     }
 }

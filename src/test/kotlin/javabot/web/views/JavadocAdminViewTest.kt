@@ -8,6 +8,6 @@ class JavadocAdminViewTest : ViewsTest() {
 
     @Test
     fun render() {
-        render(templateService.createJavadocAdminView(mockSessionToken(false)))
+        render(templateService.createJavadocAdminView(null))
     }
 }
