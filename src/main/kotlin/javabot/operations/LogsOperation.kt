@@ -8,7 +8,6 @@ import dev.morphia.query.filters.Filters.eq
 import jakarta.inject.Inject
 import jakarta.inject.Singleton
 import java.time.format.DateTimeFormatter.ofPattern
-import java.util.Locale
 import javabot.Javabot
 import javabot.Message
 import javabot.dao.AdminDao
@@ -20,22 +19,21 @@ class LogsOperation @Inject constructor(bot: Javabot, adminDao: AdminDao, var ds
 
     override fun handleMessage(event: Message): List<Message> {
         val responses = arrayListOf<Message>()
-        val message = event.value
-        if (message.lowercase(Locale.getDefault()).startsWith(KEYWORD_LOGS)) {
-            val nickname = message.substring(KEYWORD_LOGS.length).trim()
-            val options =
-                FindOptions()
-                    .sort(Sort.descending("updated"))
-                    .limit(if (nickname.isEmpty()) 200 else 50)
+        val command = event.value.substringBefore(" ")
+        // there is no channel to show in a private message
+        if (event.channel != null && command.equals(KEYWORD_LOGS, ignoreCase = true)) {
+            val nickname = event.value.substring(command.length).trim()
+            val options = FindOptions().sort(Sort.descending("updated")).limit(LIMIT)
             val query = ds.find(Logs::class.java, options)
-            query.filter(eq("channel", event.channel!!.name))
+            query.filter(eq("channel", event.channel.name))
             if (nickname.isNotEmpty()) {
                 query.filter(eq("nick", nickname))
             }
             query.toList().asReversed().forEach {
                 responses.add(
+                    // privately: this many lines would flood the channel
                     Message(
-                        event,
+                        event.user,
                         Sofia.logsEntry(
                             it.updated.format(ofPattern("HH:mm")),
                             it.nick!!,
@@ -58,6 +56,7 @@ class LogsOperation @Inject constructor(bot: Javabot, adminDao: AdminDao, var ds
     }
 
     companion object {
-        private val KEYWORD_LOGS = "logs"
+        private const val KEYWORD_LOGS = "logs"
+        private const val LIMIT = 20
     }
 }

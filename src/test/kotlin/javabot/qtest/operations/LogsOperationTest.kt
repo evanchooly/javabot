@@ -72,13 +72,22 @@ class LogsOperationTest : BaseTest() {
         )
 
         val all = operation.handleMessage(message("~logs"))
-        assertEquals(200, all.size)
-        assertTrue(all.first().value.endsWith("entry 2."))
+        assertEquals(20, all.size)
+        assertTrue(all.all { it.channel == null && it.user == TEST_USER }, "must be private")
+        assertTrue(all.first().value.endsWith("entry 182."))
         assertTrue(all.last().value.endsWith("entry 201."))
 
         val forNick = operation.handleMessage(message("~logs ${TEST_USER.nick}"))
-        assertEquals(50, forNick.size)
-        assertTrue(forNick.first().value.endsWith("entry 152."))
+        assertEquals(20, forNick.size)
+        assertTrue(forNick.first().value.endsWith("entry 182."))
         assertTrue(forNick.last().value.endsWith("entry 201."))
+    }
+
+    @Test
+    fun leavesOtherMessagesAlone() {
+        logsDao.logMessage(Type.MESSAGE, TEST_CHANNEL, TEST_USER, "something")
+        assertEquals(0, operation.handleMessage(message("~logstash")).size)
+        assertEquals(0, operation.handleMessage(privateMessage("logs")).size)
+        assertEquals(1, operation.handleMessage(message("~LOGS")).size)
     }
 }
