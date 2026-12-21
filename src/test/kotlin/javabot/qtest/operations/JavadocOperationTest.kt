@@ -6,6 +6,7 @@ import jakarta.inject.Inject
 import javabot.BaseTest
 import javabot.dao.JavadocClassDao
 import javabot.operations.JavadocOperation
+import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 
@@ -104,6 +105,44 @@ class JavadocOperationTest : BaseTest() {
         scanForResponse(
             operation.handleMessage(message("~javadoc ArrayList.listIterator(*)")),
             "java/util/ArrayList.html#listIterator(int)",
+        )
+    }
+
+    @Test
+    fun methodsOfInterfacesAndSuperclasses() {
+        fun pages(key: String) =
+            operation.handle(null, key).map { it.substringAfter("/java/util/") }
+
+        assertEquals(listOf("Collection.html#stream()"), pages("List.stream()"))
+        for (list in listOf("ArrayList", "LinkedList")) {
+            assertEquals(listOf("AbstractCollection.html#toString()"), pages("$list.toString()"))
+        }
+        // Collection has one too, but List is nearer
+        assertEquals(listOf("List.html#spliterator()"), pages("AbstractList.spliterator()"))
+        // Map has one too, but SortedMap overrides it
+        assertEquals(
+            listOf("SortedMap.html#values()"),
+            pages("java.util.concurrent.ConcurrentNavigableMap.values()"),
+        )
+        // nested interfaces have a $ in the class file
+        assertEquals(
+            listOf("Map.Entry.html#comparingByKey()"),
+            pages("AbstractMap.SimpleEntry.comparingByKey()"),
+        )
+    }
+
+    @Test
+    fun onlyTheNearestOfOverriddenMethods() {
+        assertEquals(
+            listOf("ArrayList.html#size()"),
+            operation.handle(null, "ArrayList.size()").map { it.substringAfterLast("/") },
+        )
+        assertEquals(
+            listOf("ArrayList.html#listIterator()", "ArrayList.html#listIterator(int)"),
+            operation
+                .handle(null, "ArrayList.listIterator(*)")
+                .map { it.substringAfterLast("/") }
+                .sorted(),
         )
     }
 
