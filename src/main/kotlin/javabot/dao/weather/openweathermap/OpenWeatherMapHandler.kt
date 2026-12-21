@@ -35,8 +35,8 @@ class OpenWeatherMapHandler(
         val LOG: Logger = LoggerFactory.getLogger(OpenWeatherMapHandler::class.java)
     }
 
-    // allow one a second - it's actually 60/sec on OWM but who cares
-    @Suppress("UnstableApiUsage") private val rateLimiter = RateLimiter.create(60.0)
+    // one a second: the free key allows 60 a minute
+    @Suppress("UnstableApiUsage") private val rateLimiter = RateLimiter.create(1.0)
 
     override fun getWeatherFor(place: String): Weather? {
         return if (apiKey.isNotEmpty()) {
