@@ -2,9 +2,11 @@ package javabot.model
 
 import jakarta.inject.Inject
 import java.io.File
-import java.io.FileOutputStream
+import java.io.IOException
 import java.io.StringWriter
 import java.net.URI
+import java.nio.file.Files
+import java.nio.file.StandardCopyOption.REPLACE_EXISTING
 import javabot.JavabotConfig
 import javabot.dao.AdminDao
 import javabot.dao.ApiDao
@@ -129,14 +131,29 @@ class ApiEvent : AdminEvent {
 }
 
 fun URI.download(): File {
-    val downloads = File("downloads")
-    downloads.mkdir()
-    val file = File(downloads, path.substringAfterLast("/"))
+    // the whole path: two groups can have an artifact with the same name and version
+    val downloads = File("downloads").canonicalFile
+    val file = File(downloads, path).canonicalFile
+    require(file.startsWith(downloads)) { "$this would leave the downloads folder" }
     if (!file.exists()) {
-        FileOutputStream(file).use { outputStream ->
-            this.toURL().openStream().use { inputStream ->
-                outputStream.write(inputStream.readBytes())
+        file.parentFile.mkdirs()
+        // under another name until it is complete, or a failed download would be used next time
+        val partial = File.createTempFile("partial", null, file.parentFile)
+        try {
+            val connection = toURL().openConnection()
+            val size =
+                connection.getInputStream().use {
+                    Files.copy(it, partial.toPath(), REPLACE_EXISTING)
+                }
+            // Java does not report a connection that was lost halfway
+            if (connection.contentLengthLong !in listOf(-1, size)) {
+                throw IOException(
+                    "Only got $size of ${connection.contentLengthLong} bytes of $this"
+                )
             }
+            Files.move(partial.toPath(), file.toPath(), REPLACE_EXISTING)
+        } finally {
+            partial.delete()
         }
     }
     return file
