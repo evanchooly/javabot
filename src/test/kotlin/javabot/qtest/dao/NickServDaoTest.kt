@@ -13,6 +13,7 @@ import javabot.mocks.MockIrcUser
 import javabot.mocks.MockUserHostmask
 import javabot.model.JavabotUser
 import javabot.model.NickServInfo
+import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Test
 import org.pircbotx.hooks.events.NoticeEvent
@@ -21,6 +22,9 @@ import org.pircbotx.hooks.events.NoticeEvent
 class NickServDaoTest : BaseServiceTest() {
     @Inject private lateinit var nickServDao: NickServDao
     @Inject private lateinit var ircAdapter: IrcAdapter
+
+    // the find() of the injected one makes up an answer
+    private val realDao by lazy { NickServDao(datastore) }
 
     @Test
     fun parseNickServResponse() {
@@ -34,7 +38,30 @@ class NickServDaoTest : BaseServiceTest() {
                 "cheeser has enabled nick protection",
                 "*** End of Info ***",
             )
-        nickServDao.process(list)
+        realDao.process(list)
+
+        val info = realDao.find("cheeser")!!
+        assertEquals(LocalDateTime.of(2002, Month.FEBRUARY, 20, 21, 31, 56), info.registered)
+        assertEquals(mapOf("Flags" to "HideMail, Private"), info.extraneous)
+    }
+
+    @Test
+    fun parseOtherDates() {
+        nickServDao.clear()
+        realDao.process(
+            listOf(
+                "Information on Bob (account bob):",
+                "Registered : May 20 08:24:57 2021 +0000 (4y 30w 2d ago)",
+                "User reg.  : May 21 08:24:57 2021 +0000 (4y 30w 1d ago)",
+                "Last seen  : (about 2 weeks ago)",
+                "Last addr  : ~bob@2001:db8::1",
+            )
+        )
+
+        val info = realDao.find("bob")!!
+        assertEquals(LocalDateTime.of(2021, Month.MAY, 20, 8, 24, 57), info.registered)
+        assertEquals(LocalDateTime.of(2021, Month.MAY, 21, 8, 24, 57), info.userRegistered)
+        assertEquals("~bob@2001:db8::1", info.lastAddress)
     }
 
     @Test
