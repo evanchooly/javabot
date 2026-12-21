@@ -70,8 +70,11 @@ constructor(
 
     private var allOperationsMap = TreeMap<String, BotOperation>()
 
-    val startString: String by lazy { configDao.get().trigger }
+    // not cached: an admin can change it while the bot runs
+    val startString: String
+        get() = configDao.get().trigger
 
+    // cached: this is the nick of the current connection, a new one applies after a restart
     open val nick: String by lazy { configDao.get().nick }
 
     val executors =
