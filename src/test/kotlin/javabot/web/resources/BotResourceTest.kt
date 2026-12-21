@@ -87,6 +87,18 @@ class BotResourceTest : BaseTest() {
     }
 
     @Test
+    fun accentsAndQuotesSurvive() {
+        val text = "\u201csmart\u201d caf\u00e9 \u65e5\u672c"
+        logsDao.logMessage(Logs.Type.MESSAGE, TEST_CHANNEL, TEST_USER, text)
+        // the client decodes the page with the charset from the header, as a browser does
+        assertTrue(get("/logs/%23jbunittest/today").body().contains(text))
+        for (path in listOf("/", "/index", "/factoids", "/karma", "/changes")) {
+            val type = get(path).headers().firstValue("Content-Type").get()
+            assertTrue(type.endsWith("charset=UTF-8", true), "$path: $type")
+        }
+    }
+
+    @Test
     fun textFromIrcIsEscaped() {
         val script = "<script>alert(1)</script>"
         val factoid = Factoid("escape test", script, script)
