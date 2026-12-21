@@ -25,6 +25,7 @@ import org.junit.jupiter.api.TestMethodOrder
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.Arguments
 import org.junit.jupiter.params.provider.MethodSource
+import org.junit.jupiter.params.provider.ValueSource
 
 @QuarkusTest
 @Tag("operations")
@@ -237,5 +238,29 @@ class AddFactoidOperationTest : BaseTest() {
     fun privMessage() {
         bot.processMessage(Message(TARGET_USER, System.currentTimeMillis().toString() + " is doh!"))
         assertEquals(Sofia.privmsgChange(), messages.get()[0])
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = ["replace?", "replace!!", "replace ?", "no, replace?"])
+    fun punctuationDoesNotGetAroundALock(name: String) {
+        addFactoidOperation.handleMessage(message("~replace is first entry"))
+        factoidDao.setLocked(factoidDao.getFactoid("replace")!!.id, true)
+
+        val response =
+            addFactoidOperation.handleMessage(
+                message("~$name is second entry", user = TEST_NON_ADMIN_USER)
+            )
+
+        assertEquals(Sofia.factoidLocked(TEST_NON_ADMIN_USER.nick), response.last().value)
+        val saved = factoidDao.findAll().filter { it.upperName.startsWith("REPLACE") }
+        assertEquals(listOf("first entry"), saved.map { it.value })
+    }
+
+    @Test
+    fun nameWithOnlyPunctuation() {
+        val count = factoidDao.count()
+        val response = addFactoidOperation.handleMessage(message("~?! is something"))
+        assertEquals(listOf(Sofia.factoidInvalidName()), response.map { it.value })
+        assertEquals(count, factoidDao.count())
     }
 }

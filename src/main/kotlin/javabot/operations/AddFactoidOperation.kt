@@ -46,8 +46,17 @@ constructor(
                 val redefine = key.startsWith("no ", true) || key.startsWith("no, ", true)
                 var exists = false
                 if (redefine) {
-                    key = key.substring(key.indexOf(" ")).trim().lowercase(Locale.getDefault())
-
+                    key = key.substring(key.indexOf(" "))
+                }
+                // everything below must use the name the factoid is saved under: looking up "foo?"
+                // would miss a locked "foo"
+                key =
+                    key.trim()
+                        .removePrefix(",")
+                        .lowercase(Locale.getDefault())
+                        .dropLastWhile { it in ".?! " }
+                        .trim()
+                if (redefine) {
                     factoid = factoidDao.getFactoid(key)
                     if (factoid == null) {
                         responses.add(Message(event.channel, event.user, Sofia.factoidUnknown(key)))
@@ -55,14 +64,9 @@ constructor(
                         exists = true
                     }
                 } else {
-                    if (key.startsWith(",")) {
-                        key = message.substring(1)
-                    }
-                    val name = key.trim().lowercase(Locale.getDefault())
-                    if (name.isEmpty()) {
+                    if (key.isEmpty()) {
                         responses.add(Message(event, Sofia.factoidInvalidName()))
-                    }
-                    if (message.isEmpty()) {
+                    } else if (message.isEmpty()) {
                         responses.add(Message(event, Sofia.factoidInvalidValue()))
                     } else {
                         factoid = factoidDao.getFactoid(key)
@@ -72,9 +76,7 @@ constructor(
                             )
                             exists = true
                         } else {
-                            factoid = Factoid(name, userName = event.user.nick)
-                            factoid.name =
-                                factoid.name.dropLastWhile { it in arrayOf('.', '?', '!') }
+                            factoid = Factoid(key, userName = event.user.nick)
                         }
                     }
                 }
