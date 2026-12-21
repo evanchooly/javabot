@@ -288,7 +288,7 @@ constructor(
             event is NoOperationMessage -> {}
             event is Action -> postAction(event.channel!!, event.value)
             event.channel != null -> {
-                logMessage(event.channel, event.user, event.massageTell())
+                logMessage(event.channel, JavabotUser(nick), event.massageTell())
                 adapter.send(event.channel, event.massageTell())
             }
             else -> {
@@ -299,7 +299,7 @@ constructor(
     }
 
     fun privateMessageUser(user: JavabotUser, message: String) {
-        logMessage(null, user, message)
+        logMessage(null, JavabotUser(nick), message)
         adapter.send(user, message)
     }
 
