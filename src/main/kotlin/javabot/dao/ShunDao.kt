@@ -18,7 +18,7 @@ class ShunDao @Inject constructor(ds: Datastore) : BaseDao<Shun>(ds, Shun::class
         return getShun(nick) != null
     }
 
-    // MongoDB removes expired shuns only about once a minute
+    // expired shuns stay, one per nick: lookups skip them and addShun replaces them
     fun getShun(nick: String): Shun? =
         ds.find(Shun::class.java)
             .filter(

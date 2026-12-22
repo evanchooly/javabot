@@ -20,6 +20,7 @@ class Shun : Serializable, Persistent {
 
     var upperNick: String? = null
 
-    // MongoDB deletes a shun once it expires
-    @Indexed(options = IndexOptions(expireAfterSeconds = 0)) var expiry: LocalDateTime? = null
+    // no TTL index: Morphia stores a LocalDateTime as if it were UTC, so MongoDB would delete
+    // shuns hours early on a server west of UTC
+    var expiry: LocalDateTime? = null
 }
