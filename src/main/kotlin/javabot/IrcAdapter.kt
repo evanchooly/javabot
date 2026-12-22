@@ -29,6 +29,7 @@ import org.pircbotx.hooks.events.NoticeEvent
 import org.pircbotx.hooks.events.PartEvent
 import org.pircbotx.hooks.events.PrivateMessageEvent
 import org.pircbotx.hooks.events.QuitEvent
+import org.pircbotx.hooks.events.ServerResponseEvent
 import org.slf4j.LoggerFactory
 
 @Singleton
@@ -54,16 +55,14 @@ constructor(
         val bot = javabotProvider.get()
         val channel = event.channel.toJavabot()
         val user = event.user!!.toJavabot()
-        bot.executors.execute {
-            bot.processMessage(
-                Message.extractContentFromMessage(
-                    bot,
-                    channel,
-                    user,
-                    bot.startString,
-                    bot.nick,
-                    event.message,
-                )
+        bot.submit(channel, user, event.message) {
+            Message.extractContentFromMessage(
+                bot,
+                channel,
+                user,
+                bot.startString,
+                bot.nick,
+                event.message,
             )
         }
     }
@@ -77,18 +76,10 @@ constructor(
             }
         }
 
-        bot.executors.execute({
-            bot.processMessage(
-                Message.extractContentFromMessage(
-                    bot,
-                    null,
-                    event.user!!.toJavabot(),
-                    start,
-                    bot.nick,
-                    event.message,
-                )
-            )
-        })
+        val user = event.user!!.toJavabot()
+        bot.submit(null, user, event.message) {
+            Message.extractContentFromMessage(bot, null, user, start, bot.nick, event.message)
+        }
     }
 
     override fun onJoin(event: JoinEvent) {
@@ -179,12 +170,24 @@ constructor(
     }
 
     override fun onKick(event: KickEvent) {
+        // first, so a failing log write can't skip it; rejoining right away would only get the
+        // bot kicked or banned again
+        if (event.recipient?.nick.equals(event.getBot<PircBotX>().nick, ignoreCase = true)) {
+            javabotProvider.get().stayAway(event.channel.name)
+        }
         logsDao.logMessage(
             Logs.Type.KICK,
             event.channel.toJavabot(),
             event.user?.toJavabot(),
             " kicked %s (%s)".format(event.recipient?.nick, event.reason),
         )
+    }
+
+    override fun onServerResponse(event: ServerResponseEvent) {
+        // ERR_BANNEDFROMCHAN: <nick> <channel> :Cannot join channel (+b)
+        if (event.code == 474 && event.parsedResponse.size > 1) {
+            javabotProvider.get().stayAway(event.parsedResponse[1])
+        }
     }
 
     open fun isOnChannel(channel: String, nick: String): Boolean {
