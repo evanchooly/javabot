@@ -298,6 +298,11 @@
         <!-- Quarkus deps -->
 
         <!-- webjars -->
+        <!-- serves /webjars/<name>/<file> without the version, so webjar bumps need no template change -->
+        <dependency>
+            <groupId>io.quarkus</groupId>
+            <artifactId>quarkus-web-dependency-locator</artifactId>
+        </dependency>
         <dependency>
             <groupId>org.webjars</groupId>
             <artifactId>less</artifactId>
