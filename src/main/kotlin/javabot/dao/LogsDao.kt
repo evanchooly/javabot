@@ -32,10 +32,6 @@ class LogsDao @Inject constructor(ds: Datastore, var dao: ConfigDao, var channel
         save(Logs(user?.nick, message, type, channel?.name))
     }
 
-    fun isSeen(channel: String, nick: String): Boolean {
-        return getSeen(channel, nick) != null
-    }
-
     fun getSeen(channel: String, nick: String): Seen? {
         val first =
             ds.find(Logs::class.java, FindOptions().sort(Sort.descending("updated")))

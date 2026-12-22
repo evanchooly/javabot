@@ -20,5 +20,7 @@ class Shun : Serializable, Persistent {
 
     var upperNick: String? = null
 
+    // no TTL index: Morphia stores a LocalDateTime as if it were UTC, so MongoDB would delete
+    // shuns hours early on a server west of UTC
     var expiry: LocalDateTime? = null
 }

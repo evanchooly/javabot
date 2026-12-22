@@ -67,18 +67,6 @@ class Logs : Persistent {
         upperNick()
     }
 
-    fun isAction(): Boolean {
-        return Type.ACTION == type
-    }
-
-    fun isKick(): Boolean {
-        return Type.KICK == type
-    }
-
-    fun isServerMessage(): Boolean {
-        return Type.JOIN == type || Type.PART == type || Type.QUIT == type
-    }
-
     @PrePersist
     fun upperNick() {
         upperNick = nick?.uppercase(Locale.getDefault())

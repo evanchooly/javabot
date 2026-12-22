@@ -56,6 +56,15 @@ class ShunOperationTest : BaseTest() {
     }
 
     @Test
+    fun canShunAgainAfterExpiry() {
+        shunDao.addShun(victim.nick, LocalDateTime.now().minusSeconds(1))
+        assertFalse(shunDao.isShunned(victim.nick))
+
+        shunDao.addShun(victim.nick, LocalDateTime.now().plusMinutes(5))
+        assertTrue(shunDao.isShunned(victim.nick))
+    }
+
+    @Test
     fun defaultShunLastsFiveMinutes() {
         shun("~shun shunVictim")
         val expiry = shunDao.getShun(victim.nick)!!.expiry!!

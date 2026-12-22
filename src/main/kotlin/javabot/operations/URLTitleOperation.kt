@@ -76,10 +76,6 @@ constructor(
         )
     }
 
-    fun hostBasename(host: String, sections: Int = 2): String {
-        return host.split(".").takeLast(sections).joinToString(".").lowercase()
-    }
-
     private fun findTitle(url: String, loop: Boolean): String? {
         val twitterUrls = listOf("twitter.com", "x.com")
         if (analyzer.precheck(url)) {
@@ -91,8 +87,7 @@ constructor(
                     return findTwitterTitle(url)
                 }
                 val document = Jsoup.parse(httpService.get(url))
-                var title = parseTitle(document)
-                title = clean(title)
+                val title = parseTitle(document)
                 return if (analyzer.check(url, title)) title else null
             } catch (ioe: IOException) {
                 return if (loop && !url.take(10).contains("//www.")) {
@@ -154,6 +149,4 @@ constructor(
             doc.title()
         }
     }
-
-    private fun clean(title: String) = title // IRC can handle real characters
 }
