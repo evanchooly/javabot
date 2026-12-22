@@ -11,7 +11,12 @@ import javabot.dao.AdminDao
 @Singleton
 class EnableOperation @Inject constructor(bot: Javabot, adminDao: AdminDao) :
     OperationsCommand(bot, adminDao) {
-    @Parameter(names = arrayOf("--name")) lateinit var operationName: String
+    @Parameter(
+        names = arrayOf("--name"),
+        description = "The name of the operation to enable",
+        required = true,
+    )
+    lateinit var operationName: String
 
     override fun execute(event: Message): List<Message> {
         val responses = arrayListOf<Message>()

@@ -12,7 +12,7 @@ import javabot.dao.AdminDao
 class DisableOperation @Inject constructor(bot: Javabot, adminDao: AdminDao) :
     OperationsCommand(bot, adminDao) {
     @Parameter(
-        names = arrayOf("-name"),
+        names = arrayOf("--name", "-name"),
         description = "The name of the operation to disable",
         required = true,
     )
