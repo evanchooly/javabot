@@ -25,8 +25,6 @@ class JavadocClassVisitor(
     val type: JavadocType,
 ) : ClassVisitor(Opcodes.ASM9) {
 
-    private val interfaces = mutableListOf<String>()
-    private var parentClass: String? = null
     val methods = mutableListOf<JavadocMethod>()
     val fields = mutableListOf<JavadocField>()
 
@@ -41,13 +39,13 @@ class JavadocClassVisitor(
         interfaces: Array<out String>,
     ) {
         if (access and Opcodes.ACC_PUBLIC == Opcodes.ACC_PUBLIC) {
-            superName?.let { parentClass = it.replace("/", ".") }
-            this.interfaces += interfaces.map { it.replace("/", ".") }
-
             javadocClass =
                 JavadocClass(javadocApi, module, packageName, className.replace('$', '.')).also {
-                    parentClass?.let { parent -> it.parentTypes += parent }
-                    it.parentTypes += interfaces
+                    // written the way JavadocClass.fqcn is
+                    it.parentTypes +=
+                        (listOfNotNull(superName) + interfaces).map { parent ->
+                            parent.replace('/', '.').replace('$', '.')
+                        }
                     apiDao.save(it)
                 }
             super.visit(version, access, name, signature, superName, interfaces)

@@ -1,7 +1,6 @@
 package javabot.dao
 
 import dev.morphia.Datastore
-import dev.morphia.query.QueryException
 import dev.morphia.query.filters.Filters.eq
 import dev.morphia.query.filters.Filters.or
 import jakarta.inject.Inject
@@ -47,15 +46,6 @@ class JavadocClassDao @Inject constructor(ds: Datastore) :
         return query.iterator().toList()
     }
 
-    private fun getClassByFqcn(fqcn: String): JavadocClass {
-        try {
-            return ds.find(JavadocClass::class.java).filter(eq("fqcn", fqcn)).first()
-                ?: throw QueryException("Could not find class by fqcn: $fqcn")
-        } catch (e: IllegalStateException) {
-            throw IllegalStateException("fqcn = ${fqcn}", e)
-        }
-    }
-
     fun getClass(api: JavadocApi? = null, pkg: String, name: String): JavadocClass? {
         val query = ds.find(JavadocClass::class.java)
         if (api != null) {
@@ -80,32 +70,9 @@ class JavadocClassDao @Inject constructor(ds: Datastore) :
     }
 
     fun getMethods(
-        api: JavadocApi?,
-        className: String,
-        methodName: String,
-        signatureTypes: String,
-    ): List<JavadocMethod> {
-        val classes = getClass(api, className)
-        val list = ArrayList(classes)
-        val methods = ArrayList<JavadocMethod>()
-
-        list.forEach { klass ->
-            methods.addAll(getMethods(methodName, signatureTypes, klass))
-            klass.parentTypes.forEach {
-                try {
-                    methods += getMethods(methodName, signatureTypes, getClassByFqcn(it))
-                } catch (e: QueryException) {
-                    // parent type isn't in the bot
-                }
-            }
-        }
-        return methods
-    }
-
-    private fun getMethods(
+        javadocClass: JavadocClass,
         name: String,
         signatureTypes: String,
-        javadocClass: JavadocClass,
     ): List<JavadocMethod> {
         val query =
             ds.find(JavadocMethod::class.java)

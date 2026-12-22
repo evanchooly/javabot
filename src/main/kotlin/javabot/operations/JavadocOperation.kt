@@ -156,43 +156,12 @@ constructor(
                     key.substring(0, finalIndex)
                 }
             val signatureTypes = key.substring(openIndex + 1, closeIndex)
-            val list = ArrayList<String>()
-
-            list.addAll(findMethods(api, className, methodName, signatureTypes))
-            val classes = dao.getClass(api, className)
-            list.addAll(
-                findParents(classes).flatMap {
-                    findMethods(api, it.fqcn, methodName, signatureTypes)
+            urls.addAll(
+                findMethods(api, className, methodName, signatureTypes).ifEmpty {
+                    findMethods(api, methodName, methodName, signatureTypes)
                 }
             )
-
-            if (list.isEmpty()) {
-                list.addAll(
-                    dao.getMethods(api, methodName, methodName, signatureTypes).map {
-                        it.getDisplayUrl(it.toString(), apiDao, bitly)
-                    }
-                )
-            }
-
-            urls.addAll(list)
         }
-    }
-
-    private fun findParents(classes: List<JavadocClass>): Set<JavadocClass> {
-        val parents = mutableSetOf<JavadocClass>()
-        for (c in classes) {
-            fun find(name: String) {
-                val list = dao.getClass(name = name)
-                if (!list.isEmpty()) {
-                    parents.add(list[0])
-                    parents.addAll(findParents(list))
-                }
-            }
-            for (i in c.parentTypes) {
-                find(i)
-            }
-        }
-        return parents
     }
 
     private fun findMethods(
@@ -200,10 +169,37 @@ constructor(
         className: String,
         methodName: String,
         signatureTypes: String,
-    ): List<String> {
-        return dao.getMethods(api, className, methodName, signatureTypes).map {
-            it.getDisplayUrl(it.toString(), apiDao, bitly)
+    ): List<String> =
+        dao.getClass(api, className)
+            .flatMap { found ->
+                withParents(found)
+                    .flatMap { dao.getMethods(it, methodName, signatureTypes) }
+                    // only the nearest one of a method that was overridden
+                    // shortcut: two overloads that both take a "T" count as one, store the erased
+                    // types if someone misses the second link
+                    .distinctBy { it.longSignatureTypes }
+            }
+            .map { it.getDisplayUrl(it.toString(), apiDao, bitly) }
+            .distinct()
+
+    /**
+     * The class and everything it extends or implements. Each one comes before its own parents, and
+     * superclasses come before interfaces, so the first match is the one that is inherited.
+     */
+    private fun withParents(javadocClass: JavadocClass): List<JavadocClass> {
+        val seen = mutableSetOf<String>()
+        val parentsFirst = mutableListOf<JavadocClass>()
+        fun visit(type: JavadocClass) {
+            if (seen.add(type.fqcn)) {
+                // the superclass is the first parent
+                for (name in type.parentTypes.asReversed()) {
+                    dao.getClass(name = name).find { it.fqcn == name }?.let { visit(it) }
+                }
+                parentsFirst += type
+            }
         }
+        visit(javadocClass)
+        return parentsFirst.asReversed()
     }
 
     private fun displayApiList(responses: MutableList<Message>, event: Message) {
