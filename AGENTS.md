@@ -1,6 +1,6 @@
 # Javabot
 
-IRC factoid bot with a small admin website. Kotlin on Java 17, Maven, Quarkus (CDI, Qute pages, OIDC login), Morphia
+IRC factoid bot with a small admin website. Kotlin on Java 21, Maven, Quarkus (CDI, Qute pages, OIDC login), Morphia
 (MongoDB), PircBotX, JUnit.
 
 ## Commands
@@ -21,7 +21,8 @@ for running the bot.
 
 1. Put text the bot says in `src/main/resources/sofia.properties`. The `Sofia` class is generated from it at build time,
    so never edit that class.
-2. Don't call Java 21 library methods. CI builds on Java 17, but a newer local JDK may compile them without complaint.
+2. Don't call library methods added after Java 21. CI builds on Java 21, but a newer local JDK may compile them without
+   complaint.
 
 ## Known pitfalls
 

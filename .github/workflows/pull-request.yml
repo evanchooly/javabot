@@ -9,5 +9,5 @@ jobs:
   Build:
     uses: evanchooly/workflows/.github/workflows/pull-request.yml@master
     with:
-      java: 17
+      java: 21
       maven-mirror: true
