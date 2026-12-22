@@ -17,6 +17,12 @@ import javabot.model.NickServInfo
 @Singleton
 open class NickServDao @Inject constructor(ds: Datastore) :
     BaseDao<NickServInfo>(ds, NickServInfo::class.java) {
+    companion object {
+        private val DATE = Regex("""[A-Z][a-z]{2} \d{2} \d{2}:\d{2}:\d{2} \d{4}""")
+        private val DATE_FORMAT =
+            DateTimeFormatter.ofPattern(NickServInfo.NSERV_DATE_FORMAT, Locale.ENGLISH)
+    }
+
     fun clear() = getQuery().delete(DeleteOptions().multi(true))
 
     fun process(list: List<String>) {
@@ -28,7 +34,7 @@ open class NickServDao @Inject constructor(ds: Datastore) :
             .subList(1, list.size)
             .filter { line -> line.contains(":") }
             .forEach { line ->
-                val (key, value) = line.split(':')
+                val (key, value) = line.split(':', limit = 2).map { it.trim() }
                 when (key.uppercase(Locale.getDefault())) {
                     "REGISTERED" -> info.registered = extractDate(value)
                     "USER REG." -> info.userRegistered = extractDate(value)
@@ -53,17 +59,9 @@ open class NickServDao @Inject constructor(ds: Datastore) :
         }
     }
 
-    private fun extractDate(line: String): LocalDateTime {
-        return if (!line.endsWith("now")) {
-            val dateString = if (line.contains("(")) line.substring(0, line.indexOf(" (")) else line
-            LocalDateTime.parse(
-                dateString,
-                DateTimeFormatter.ofPattern(NickServInfo.NSERV_DATE_FORMAT),
-            )
-        } else {
-            LocalDateTime.now()
-        }
-    }
+    // "now" and unknown forms such as "(about 2 weeks ago)" count as now
+    private fun extractDate(line: String): LocalDateTime =
+        DATE.find(line)?.let { LocalDateTime.parse(it.value, DATE_FORMAT) } ?: LocalDateTime.now()
 
     open fun find(name: String): NickServInfo? {
         return ds.find(NickServInfo::class.java)
