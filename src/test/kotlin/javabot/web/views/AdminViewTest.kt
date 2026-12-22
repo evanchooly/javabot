@@ -7,7 +7,7 @@ import net.htmlparser.jericho.Source
 
 open class AdminViewTest : ViewsTest() {
     protected fun getSessionToken(): String? {
-        return mockSessionToken(true)
+        return BOT_EMAIL
     }
 
     protected fun render(): Source {

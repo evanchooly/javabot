@@ -8,8 +8,8 @@ import jakarta.inject.Inject
 
 /**
  * Populates `@Inject`-annotated fields on an object CDI never constructed -- specifically
- * [AdminEvent]/[ApiEvent]/[ChannelEvent], which Morphia's reflective deserializer builds directly
- * from Mongo documents. Replaces Guice's one-line `Injector.injectMembers(event)`.
+ * [AdminEvent]/[ApiEvent], which Morphia's reflective deserializer builds directly from Mongo
+ * documents. Replaces Guice's one-line `Injector.injectMembers(event)`.
  *
  * CDI has no single-call equivalent, and `BeanManager.createInjectionTarget(...)` -- the standard
  * portable-extension primitive -- is not usable here: Quarkus's build-time Arc container throws
@@ -22,10 +22,10 @@ import jakarta.inject.Inject
  * `getBeans`/`resolve`/`getReference`.
  *
  * The full set of types reachable through this reflection-based path -- `JavadocAsmParser` (via
- * `ApiEvent.asmParser`), `ApiDao`/`AdminDao` (via `ApiEvent`'s fields), and `ChannelDao` (via
- * `ChannelEvent.channelDao`) -- are invisible to Arc's build-time injection-point analysis, so each
- * is separately annotated `@Unremovable` to protect it from Arc's unused-bean removal even if their
- * other (currently incidental) injection points ever go away.
+ * `ApiEvent.asmParser`) and `ApiDao`/`AdminDao` (via `ApiEvent`'s fields) -- are invisible to Arc's
+ * build-time injection-point analysis, so each is separately annotated `@Unremovable` to protect it
+ * from Arc's unused-bean removal even if their other (currently incidental) injection points ever
+ * go away.
  */
 @ApplicationScoped
 class EventInjector @Inject constructor(private val beanManager: BeanManager) {

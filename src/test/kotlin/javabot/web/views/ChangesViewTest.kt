@@ -16,8 +16,7 @@ class ChangesViewTest : ViewsTest() {
         createChanges(30)
 
         var output = ByteArrayOutputStream()
-        var templateInstance =
-            templateService.createChangesView(mockSessionToken(false), 0, null, null)
+        var templateInstance = templateService.createChangesView(null, 0, null, null)
         var html = templateInstance.render()
         output.write(html.toByteArray())
         var source = Source(ByteArrayInputStream(output.toByteArray()))
@@ -27,8 +26,7 @@ class ChangesViewTest : ViewsTest() {
         checkRange(source, 1, 30, 30)
 
         output = ByteArrayOutputStream()
-        templateInstance =
-            templateService.createChangesView(mockSessionToken(false), 0, "change 2", null)
+        templateInstance = templateService.createChangesView(null, 0, "change 2", null)
         html = templateInstance.render()
         output.write(html.toByteArray())
         source = Source(ByteArrayInputStream(output.toByteArray()))
@@ -56,7 +54,7 @@ class ChangesViewTest : ViewsTest() {
         assertEquals(1, changeDao.count("(", null))
         assertEquals(1, changeDao.count("println(x)", null))
         assertEquals(0, changeDao.count("print.*", null))
-        templateService.createChangesView(mockSessionToken(false), 0, "(", null).render()
+        templateService.createChangesView(null, 0, "(", null).render()
     }
 
     @Test

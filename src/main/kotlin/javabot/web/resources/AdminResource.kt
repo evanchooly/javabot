@@ -53,32 +53,28 @@ constructor(
 
     @GET
     fun index(): TemplateInstance {
-        return templateService.createAdminIndexView(
-            currentUser.sessionToken,
-            currentAdmin(),
-            Admin(),
-        )
+        return templateService.createAdminIndexView(currentUser.email, currentAdmin(), Admin())
     }
 
     @GET
     @Path("/config")
     fun config(): TemplateInstance {
         currentAdmin()
-        return templateService.createConfigurationView(currentUser.sessionToken)
+        return templateService.createConfigurationView(currentUser.email)
     }
 
     @GET
     @Path("/javadoc")
     fun javadoc(): TemplateInstance {
         currentAdmin()
-        return templateService.createJavadocAdminView(currentUser.sessionToken)
+        return templateService.createJavadocAdminView(currentUser.email)
     }
 
     @GET
     @Path("/newChannel")
     fun newChannel(): TemplateInstance {
         currentAdmin()
-        return templateService.createChannelEditView(currentUser.sessionToken, Channel())
+        return templateService.createChannelEditView(currentUser.email, Channel())
     }
 
     @GET
@@ -88,9 +84,9 @@ constructor(
 
         val channelOpt = channelDao.get(channel)
         if (channelOpt == null) {
-            return templateService.createIndexView(currentUser.sessionToken)
+            return templateService.createIndexView(currentUser.email)
         }
-        return templateService.createChannelEditView(currentUser.sessionToken, channelOpt)
+        return templateService.createChannelEditView(currentUser.email, channelOpt)
     }
 
     @POST
@@ -132,7 +128,7 @@ constructor(
         config.password = password
         config.throttleThreshold = throttleThreshold
         configDao.save(config)
-        return templateService.createConfigurationView(currentUser.sessionToken)
+        return templateService.createConfigurationView(currentUser.email)
     }
 
     @POST
@@ -140,7 +136,7 @@ constructor(
     fun enableOperation(@PathParam("name") name: String): TemplateInstance {
         currentAdmin()
         javabot.enableOperation(name)
-        return templateService.createConfigurationView(currentUser.sessionToken)
+        return templateService.createConfigurationView(currentUser.email)
     }
 
     @POST
@@ -148,7 +144,7 @@ constructor(
     fun disableOperation(@PathParam("name") name: String): TemplateInstance {
         currentAdmin()
         javabot.disableOperation(name)
-        return templateService.createConfigurationView(currentUser.sessionToken)
+        return templateService.createConfigurationView(currentUser.email)
     }
 
     @GET
@@ -157,7 +153,7 @@ constructor(
         val current = currentAdmin()
 
         return templateService.createAdminIndexView(
-            currentUser.sessionToken,
+            currentUser.email,
             current,
             adminDao.find(ObjectId(id)),
         )

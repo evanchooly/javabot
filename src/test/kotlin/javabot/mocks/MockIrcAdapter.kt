@@ -7,9 +7,9 @@ import jakarta.inject.Provider
 import jakarta.inject.Singleton
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.CopyOnWriteArraySet
+import javabot.IrcAdapter
 import javabot.Javabot
 import javabot.Messages
-import javabot.OfflineAdapter
 import javabot.dao.AdminDao
 import javabot.dao.ChannelDao
 import javabot.dao.ConfigDao
@@ -33,7 +33,7 @@ constructor(
     javabot: Provider<Javabot>,
     configDao: ConfigDao,
     ircBot: Provider<PircBotX>,
-) : OfflineAdapter(nickServDao, logsDao, channelDao, adminDao, javabot, configDao, ircBot) {
+) : IrcAdapter(nickServDao, logsDao, channelDao, adminDao, javabot, configDao, ircBot) {
     val channels = mutableMapOf("#jbunittest" to mutableSetOf("botuser"))
 
     /** What was sent to the server, in order. */
@@ -48,10 +48,6 @@ constructor(
 
     override fun isBotOnChannel(name: String): Boolean {
         return name !in left
-    }
-
-    override fun log(value: String) {
-        messages.add(value)
     }
 
     override fun send(user: JavabotUser, value: String) {

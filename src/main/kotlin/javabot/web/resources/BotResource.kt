@@ -34,7 +34,7 @@ constructor(var templateService: TemplateService, private val currentUser: Curre
         if (testException != null) {
             throw RuntimeException("Testing 500 pages")
         }
-        return templateService.createIndexView(currentUser.sessionToken)
+        return templateService.createIndexView(currentUser.email)
     }
 
     @GET
@@ -54,7 +54,7 @@ constructor(var templateService: TemplateService, private val currentUser: Curre
         @QueryParam("userName") userName: String?,
     ): TemplateInstance {
         return templateService.createFactoidsView(
-            currentUser.sessionToken,
+            currentUser.email,
             page ?: 1,
             Factoid.of(name, value, userName),
         )
@@ -69,7 +69,7 @@ constructor(var templateService: TemplateService, private val currentUser: Curre
         @Suppress("UNUSED_PARAMETER") @QueryParam("value") value: Int?,
         @Suppress("UNUSED_PARAMETER") @QueryParam("userName") userName: String?,
     ): TemplateInstance {
-        return templateService.createKarmaView(currentUser.sessionToken, page ?: 1)
+        return templateService.createKarmaView(currentUser.email, page ?: 1)
     }
 
     @GET
@@ -79,7 +79,7 @@ constructor(var templateService: TemplateService, private val currentUser: Curre
         @QueryParam("page") page: Int?,
         @QueryParam("message") message: String?,
     ): TemplateInstance {
-        return templateService.createChangesView(currentUser.sessionToken, page ?: 1, message, null)
+        return templateService.createChangesView(currentUser.email, page ?: 1, message, null)
     }
 
     @GET
@@ -104,7 +104,7 @@ constructor(var templateService: TemplateService, private val currentUser: Curre
             throw RuntimeException(e.message, e)
         }
 
-        return templateService.createLogsView(currentUser.sessionToken, channelName, date)
+        return templateService.createLogsView(currentUser.email, channelName, date)
     }
 
     companion object {

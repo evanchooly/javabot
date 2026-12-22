@@ -107,18 +107,9 @@ Maven build.
       keyed off literal string matches (`"*** End of Info ***"`,
       `"Information on "`) — worth extracting into a small, separately
       tested parser.
-- [ ] The abstraction meant to isolate javabot from PircBotX was never
-      finished: `IrcAdapter` uses `org.pircbotx.*` types directly, and only
-      `OfflineAdapter.kt` and `IrcBotProducer.kt` import them besides it.
-      `OfflineAdapter` subclasses `IrcAdapter` just to override `action`/
-      `joinChannel`/`leave`/`isOnCommonChannel`/etc., and its only user is the
-      test class `MockIrcAdapter`. It also needs a `@Typed` workaround to keep
-      CDI from confusing it with the real adapter. Remove the seam instead of
-      completing it: move what the tests need from `OfflineAdapter` into
-      `MockIrcAdapter` and delete `OfflineAdapter`. Keep the `toJavabot()`/
-      `toIrcUser()`/`toIrcChannel()` conversion helpers at the bottom of
-      `IrcAdapter.kt` — that model-conversion layer works and is unrelated to the
-      seam being removed.
+- [x] The unfinished abstraction meant to isolate javabot from PircBotX —
+      `OfflineAdapter` removed; the test class `MockIrcAdapter` extends
+      `IrcAdapter` directly.
 
 ## Code
 - [ ] An unhandled `TODO("... not mapped")` in `JavadocClassVisitor.mapDescriptor`

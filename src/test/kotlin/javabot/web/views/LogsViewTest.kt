@@ -12,13 +12,7 @@ class LogsViewTest : ViewsTest() {
 
     @Test
     fun render() {
-        render(
-            templateService.createLogsView(
-                mockSessionToken(false),
-                "testchannel",
-                LocalDateTime.now(),
-            )
-        )
+        render(templateService.createLogsView(null, "testchannel", LocalDateTime.now()))
     }
 
     @Test
@@ -43,13 +37,7 @@ class LogsViewTest : ViewsTest() {
         create(Type.PART, eventChannel, Sofia.userParted(user.nick, "i'm done"))
 
         val rendered =
-            render(
-                    templateService.createLogsView(
-                        mockSessionToken(false),
-                        eventChannel,
-                        LocalDateTime.now(),
-                    )
-                )
+            render(templateService.createLogsView(null, eventChannel, LocalDateTime.now()))
                 .toString()
 
         Assertions.assertTrue(
