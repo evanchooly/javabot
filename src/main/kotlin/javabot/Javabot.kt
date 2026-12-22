@@ -6,13 +6,14 @@ import jakarta.inject.Inject
 import jakarta.inject.Singleton
 import java.time.Instant
 import java.time.LocalDateTime
-import java.util.ArrayList
 import java.util.Locale
 import java.util.SortedMap
 import java.util.TreeMap
 import java.util.concurrent.ArrayBlockingQueue
 import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.ConcurrentSkipListSet
 import java.util.concurrent.Executors
+import java.util.concurrent.RejectedExecutionException
 import java.util.concurrent.ThreadPoolExecutor
 import java.util.concurrent.TimeUnit
 import javabot.commands.AdminCommand
@@ -53,6 +54,7 @@ constructor(
 
     companion object {
         val LOG: Logger = LoggerFactory.getLogger(Javabot::class.java)
+        const val STAY_AWAY_SECONDS = 15 * 60L
 
         @JvmStatic
         fun main(args: Array<String>) {
@@ -95,9 +97,10 @@ constructor(
 
     private val awayUntil = ConcurrentHashMap<String, Instant>()
 
-    private val ignores = ArrayList<String>()
+    // both are read by every handler thread while admins change them
+    private val ignores = ConcurrentHashMap.newKeySet<String>()
 
-    val activeOperations = sortedSetOf(OperationComparator())
+    val activeOperations = ConcurrentSkipListSet(OperationComparator())
 
     @Volatile private var running = true
 
@@ -149,22 +152,15 @@ constructor(
 
     open fun joinChannels() {
         if (adapter.isConnected()) {
-            val joined = mutableSetOf<String>()
-            val channels = ArrayList(channelDao.getChannels(true))
-            if (joined.size != channels.size) {
-                // a sequence, so that isAway() is checked right before each join
-                channels
-                    .asSequence()
-                    .filter { channel -> !joined.contains(channel.name) && !isAway(channel) }
-                    .forEach { channel ->
-                        if (!adapter.isBotOnChannel(channel.name)) {
-                            joinChannel(channel)
-                            Thread.sleep(250L)
-                        } else {
-                            joined.add(channel.name)
-                        }
-                    }
-            }
+            // a sequence, so that isAway() is checked right before each join
+            channelDao
+                .getChannels(true)
+                .asSequence()
+                .filter { channel -> !isAway(channel) && !adapter.isBotOnChannel(channel.name) }
+                .forEach { channel ->
+                    joinChannel(channel)
+                    Thread.sleep(250L)
+                }
         }
     }
 
@@ -282,6 +278,19 @@ constructor(
         }
     }
 
+    /**
+     * Handles [raw] on a worker thread. When they are all busy, e.g. in a flood, the message gets
+     * no answer but is still logged.
+     */
+    fun submit(channel: Channel?, user: JavabotUser, raw: String, parse: () -> Message) {
+        try {
+            executors.execute { processMessage(parse()) }
+        } catch (e: RejectedExecutionException) {
+            LOG.warn("too busy to answer ${user.nick}")
+            logMessage(channel, user, raw)
+        }
+    }
+
     fun addIgnore(sender: String) {
         ignores.add(sender)
     }
@@ -368,12 +377,18 @@ constructor(
     }
 
     /** Leaves the channel and lets [joinChannels] join it again after [seconds]. */
-    fun leaveForAWhile(channel: Channel, user: JavabotUser, seconds: Long = 15 * 60) {
-        awayUntil[channel.name] = Instant.now().plusSeconds(seconds)
+    fun leaveForAWhile(channel: Channel, user: JavabotUser, seconds: Long = STAY_AWAY_SECONDS) {
+        stayAway(channel.name, seconds)
         leaveChannel(channel, user)
     }
 
-    private fun isAway(channel: Channel) = awayUntil[channel.name]?.isAfter(Instant.now()) ?: false
+    /** Keeps [joinChannels] from joining [channel] for [seconds], e.g. after a kick or ban. */
+    fun stayAway(channel: String, seconds: Long = STAY_AWAY_SECONDS) {
+        awayUntil[channel.lowercase(Locale.ROOT)] = Instant.now().plusSeconds(seconds)
+    }
+
+    private fun isAway(channel: Channel) =
+        awayUntil[channel.name.lowercase(Locale.ROOT)]?.isAfter(Instant.now()) ?: false
 
     fun message(target: String, message: String) {
         adapter.message(target, message)
