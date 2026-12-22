@@ -29,7 +29,7 @@ class BotResource
 constructor(var templateService: TemplateService, private val currentUser: CurrentUser) {
 
     @GET
-    @Produces("text/html;charset=ISO-8859-1")
+    @Produces("text/html;charset=UTF-8")
     fun index(@QueryParam("test.exception") testException: String?): TemplateInstance {
         if (testException != null) {
             throw RuntimeException("Testing 500 pages")
@@ -39,14 +39,14 @@ constructor(var templateService: TemplateService, private val currentUser: Curre
 
     @GET
     @Path("/index")
-    @Produces("text/html;charset=ISO-8859-1")
+    @Produces("text/html;charset=UTF-8")
     fun indexHtml(@QueryParam("test.exception") testException: String?): TemplateInstance {
         return index(testException)
     }
 
     @GET
     @Path("/factoids")
-    @Produces("text/html;charset=ISO-8859-1")
+    @Produces("text/html;charset=UTF-8")
     fun factoids(
         @QueryParam("page") page: Int?,
         @QueryParam("name") name: String?,
@@ -62,7 +62,7 @@ constructor(var templateService: TemplateService, private val currentUser: Curre
 
     @GET
     @Path("/karma")
-    @Produces("text/html;charset=ISO-8859-1")
+    @Produces("text/html;charset=UTF-8")
     fun karma(
         @QueryParam("page") page: Int?,
         @Suppress("UNUSED_PARAMETER") @QueryParam("name") name: String?,
@@ -74,7 +74,7 @@ constructor(var templateService: TemplateService, private val currentUser: Curre
 
     @GET
     @Path("/changes")
-    @Produces("text/html;charset=ISO-8859-1")
+    @Produces("text/html;charset=UTF-8")
     fun changes(
         @QueryParam("page") page: Int?,
         @QueryParam("message") message: String?,
@@ -84,7 +84,7 @@ constructor(var templateService: TemplateService, private val currentUser: Curre
 
     @GET
     @Path("/logs/{channel}/{date}")
-    @Produces("text/html;charset=ISO-8859-1")
+    @Produces("text/html;charset=UTF-8")
     fun logs(
         @PathParam("channel") channel: String?,
         @PathParam("date") dateString: String?,
