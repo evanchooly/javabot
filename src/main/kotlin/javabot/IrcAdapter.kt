@@ -147,8 +147,12 @@ constructor(
             synchronized(nickServ) {
                 val message = event.notice.replace("\u0002", "")
                 if (message == "*** End of Info ***" && !nickServ.isEmpty()) {
-                    nickServDao.process(nickServ)
-                    nickServ.clear()
+                    // a reply that fails to parse must not stay in the buffer for the next one
+                    try {
+                        nickServDao.process(nickServ)
+                    } finally {
+                        nickServ.clear()
+                    }
                 } else {
                     LOG.debug(message)
                     if (message.startsWith("Information on ") || !nickServ.isEmpty()) {

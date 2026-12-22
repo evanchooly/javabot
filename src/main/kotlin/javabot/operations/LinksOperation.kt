@@ -289,7 +289,8 @@ constructor(
     private fun getOptionalCount(tokens: MutableList<String>): Int {
         return try {
             if (tokens.isNotEmpty()) {
-                tokens[0].toInt()
+                // every link is its own private message, and too many get the bot disconnected
+                tokens[0].toInt().coerceIn(1, MAX_LIST_COUNT)
             } else {
                 5
             }
@@ -306,6 +307,8 @@ constructor(
         return token.matches(Regex("##?\\p{Alpha}\\p{Alpha}*"))
     }
 }
+
+private const val MAX_LIST_COUNT = 10
 
 class WrongChannelException(c: String, val channelName: String) : Throwable(c)
 
