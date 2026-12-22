@@ -127,6 +127,9 @@ constructor(
         data["contentTemplate"] = "paged.html"
         data["pagedView"] = "changes.html"
         data.putAll(pagedData(pageData, changes))
+        val query = message?.let { "&message=${encode(it)}" } ?: ""
+        data["nextPage"] = pageData.nextPage?.plus(query)
+        data["previousPage"] = pageData.previousPage?.plus(query)
         data["message"] = message
         return mainTemplate.data(data)
     }

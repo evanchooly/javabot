@@ -46,6 +46,20 @@ class FactoidsViewTest : ViewsTest() {
     }
 
     @Test
+    fun filterMatchesAPartOfTheText() {
+        createFactoids(10)
+        datastore.save(Factoid("a.b (c)", "other", "someone"))
+
+        checkRange(render(0, Factoid("AME 1", "", "")), 1, 1, 1)
+        checkRange(render(0, Factoid("name", "", "")), 1, 10, 10)
+        checkRange(render(0, Factoid("", "alue 3", "")), 1, 1, 1)
+        checkRange(render(0, Factoid("name", "", "me 4")), 1, 1, 1)
+        // plain text, not a pattern
+        checkRange(render(0, Factoid(".b (", "", "")), 1, 1, 1)
+        checkRange(render(0, Factoid("n.me", "", "")), 0, 0, 0)
+    }
+
+    @Test
     fun factoidBadFilter() {
         createFactoids(10)
         val source = render(0, Factoid("bad filter", "", ""))

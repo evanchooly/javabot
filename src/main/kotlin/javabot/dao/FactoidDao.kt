@@ -14,13 +14,14 @@ import dev.morphia.query.filters.Filter
 import dev.morphia.query.filters.Filters.eq
 import dev.morphia.query.filters.Filters.ne
 import dev.morphia.query.filters.Filters.or
+import dev.morphia.query.filters.Filters.regex
 import dev.morphia.query.updates.UpdateOperators.inc
 import dev.morphia.query.updates.UpdateOperators.set
 import jakarta.inject.Inject
 import jakarta.inject.Singleton
 import java.time.LocalDateTime
 import java.util.Locale
-import java.util.regex.PatternSyntaxException
+import java.util.regex.Pattern
 import javabot.dao.util.QueryParam
 import javabot.model.Factoid
 import javabot.model.Persistent
@@ -151,27 +152,14 @@ constructor(ds: Datastore, var changeDao: ChangeDao, var configDao: ConfigDao) :
         options: FindOptions = FindOptions(),
     ): Query<Factoid> {
         val query = ds.find(Factoid::class.java, options)
-        if (filter.name != "") {
-            try {
-                query.filter(eq("upperName", filter.name.uppercase(Locale.getDefault())))
-            } catch (_: PatternSyntaxException) {
-                Sofia.logFactoidInvalidSearchValue(filter.name)
-            }
-        }
-
-        if (filter.userName != "") {
-            try {
-                query.filter(eq("upperUserName", filter.userName.uppercase(Locale.getDefault())))
-            } catch (e: PatternSyntaxException) {
-                Sofia.logFactoidInvalidSearchValue(filter.userName)
-            }
-        }
-
-        if (filter.value != "") {
-            try {
-                query.filter(eq("upperValue", filter.value.uppercase(Locale.getDefault())))
-            } catch (e: PatternSyntaxException) {
-                Sofia.logFactoidInvalidSearchValue(filter.value)
+        for ((field, text) in
+            listOf(
+                "upperName" to filter.name,
+                "upperUserName" to filter.userName,
+                "upperValue" to filter.value,
+            )) {
+            if (text != "") {
+                query.filter(regex(field, Pattern.quote(text.uppercase(Locale.getDefault()))))
             }
         }
 
