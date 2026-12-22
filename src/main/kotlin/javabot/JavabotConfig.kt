@@ -30,7 +30,7 @@ interface JavabotConfig : Config, Preprocessor {
 
     @Key("javabot.nick") @DefaultValue("testjavabot") fun nick(): String
 
-    @Key("javabot.password") @DefaultValue("scott/tiger") fun password(): String?
+    @Key("javabot.password") @DefaultValue("") fun password(): String?
 
     @Key("javabot.bitly.token") @DefaultValue("") fun bitlyToken(): String
 

@@ -136,10 +136,10 @@ constructor(
 
     override fun onConnect(event: ConnectEvent) {
         nickServDao.clear()
-        event
-            .getBot<PircBotX>()
-            .sendIRC()
-            .message("nickserv", "identify " + configDao.get().password)
+        val password = configDao.get().password
+        if (!password.isNullOrBlank()) {
+            event.getBot<PircBotX>().sendIRC().message("nickserv", "identify $password")
+        }
     }
 
     override fun onNotice(event: NoticeEvent) {
