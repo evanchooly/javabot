@@ -46,6 +46,6 @@ constructor(bot: Javabot, adminDao: AdminDao, var factoidDao: FactoidDao) :
     }
 
     companion object {
-        val INFO_DATE_FORMAT: String = "dd MMM yyyy' at 'KK:mm"
+        val INFO_DATE_FORMAT: String = "dd MMM yyyy' at 'HH:mm"
     }
 }

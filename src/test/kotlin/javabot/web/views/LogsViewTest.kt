@@ -89,4 +89,14 @@ class LogsViewTest : ViewsTest() {
 
         logsDao.logMessage(type, channel, TEST_USER, value)
     }
+
+    @Test
+    fun afternoonTimes() {
+        val time = LocalDateTime.of(2014, 3, 23, 21, 12)
+        Assertions.assertEquals("21:12", TemplateService.LOG_FORMAT.format(time))
+        Assertions.assertEquals(
+            "2014.03.23 21:12",
+            TemplateService.DATE_TIME_FORMATTER.format(time),
+        )
+    }
 }
