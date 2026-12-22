@@ -265,7 +265,7 @@ constructor(
                 (message.channel != null || isOnCommonChannel(message.user))
         ) {
             if (message.triggered) {
-                if (throttler.isThrottled(message.user) && !adminDao.isAdmin(message.user)) {
+                if (throttler.isThrottled(message.user)) {
                     privateMessageUser(sender, Sofia.throttledUser())
                 } else {
                     responses.addAll(getResponses(message))

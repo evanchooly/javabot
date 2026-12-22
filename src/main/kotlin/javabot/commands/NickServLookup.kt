@@ -2,12 +2,8 @@ package javabot.commands
 
 import com.antwerkz.sofia.Sofia
 import com.beust.jcommander.Parameter
-import com.jayway.awaitility.Awaitility
-import com.jayway.awaitility.core.ConditionTimeoutException
 import jakarta.inject.Inject
 import jakarta.inject.Singleton
-import java.util.concurrent.TimeUnit
-import java.util.concurrent.atomic.AtomicReference
 import javabot.Javabot
 import javabot.Message
 import javabot.dao.AdminDao
@@ -24,31 +20,28 @@ constructor(bot: Javabot, adminDao: AdminDao, var nickServDao: NickServDao) :
 
     override fun execute(event: Message): List<Message> {
         val responses = arrayListOf<Message>()
-        try {
-            val info = validateNickServAccount()
-            if (info == null) {
-                responses.add(Message(event.user, Sofia.noNickservEntry(nick)))
-            } else {
-                info
-                    .toNickServFormat()
-                    .forEach({ line -> responses.add(Message(event.user, line)) })
-            }
-        } catch (e: ConditionTimeoutException) {
+        val info = validateNickServAccount()
+        if (info == null) {
             responses.add(Message(event.user, Sofia.nickservNotResponding()))
+        } else {
+            info.toNickServFormat().forEach { line -> responses.add(Message(event.user, line)) }
         }
 
         return responses
     }
 
+    /** @return null if NickServ did not answer within 30 seconds */
     private fun validateNickServAccount(): NickServInfo? {
-        val info = AtomicReference(nickServDao.find(nick))
-        if (info.get() == null) {
-            bot.message("NickServ", "info " + nick)
-            Awaitility.await().atMost(30, TimeUnit.SECONDS).until<Boolean> {
-                info.set(nickServDao.find(nick))
-                info.get() != null
+        nickServDao.find(nick)?.let {
+            return it
+        }
+        bot.message("NickServ", "info $nick")
+        repeat(300) {
+            Thread.sleep(100)
+            nickServDao.find(nick)?.let {
+                return it
             }
         }
-        return info.get()
+        return null
     }
 }

@@ -20,5 +20,6 @@ class Shun : Serializable, Persistent {
 
     var upperNick: String? = null
 
-    var expiry: LocalDateTime? = null
+    // MongoDB deletes a shun once it expires
+    @Indexed(options = IndexOptions(expireAfterSeconds = 0)) var expiry: LocalDateTime? = null
 }

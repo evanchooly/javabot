@@ -214,6 +214,7 @@
             <groupId>com.google.guava</groupId>
             <artifactId>guava</artifactId>
         </dependency>
+        <!-- not used here: the PircBotX jar in lib/ needs it, and a system dependency brings none of its own -->
         <dependency>
             <groupId>org.apache.commons</groupId>
             <artifactId>commons-text</artifactId>
@@ -324,6 +325,7 @@
             <groupId>com.jayway.awaitility</groupId>
             <artifactId>awaitility</artifactId>
             <version>1.7.0</version>
+            <scope>test</scope>
         </dependency>
 
         <dependency>

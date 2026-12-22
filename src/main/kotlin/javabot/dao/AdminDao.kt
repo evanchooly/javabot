@@ -19,15 +19,16 @@ class AdminDao @Inject constructor(ds: Datastore, var configDao: ConfigDao) :
         return ds.find(Admin::class.java, FindOptions().sort(Sort.ascending("ircName"))).toList()
     }
 
-    fun isAdmin(user: JavabotUser): Boolean = findAll().isEmpty() || getAdmin(user) != null
+    fun isAdmin(user: JavabotUser): Boolean =
+        findAll().let { it.isEmpty() || getAdmin(user, it) != null }
 
     /**
      * Matches on the cloak alone (`about/java/cheeser`): the IRC network ties it to one account,
      * while users choose their own nick and login.
      */
-    fun getAdmin(user: JavabotUser): Admin? {
+    fun getAdmin(user: JavabotUser, admins: List<Admin> = findAll()): Admin? {
         val cloak = cloak(user.hostmask) ?: return null
-        return findAll().firstOrNull { cloak(it.hostName).equals(cloak, true) }
+        return admins.firstOrNull { cloak(it.hostName).equals(cloak, true) }
     }
 
     /** Accepts a bare cloak or a full `nick!login@cloak`. Only a cloak can contain a slash. */

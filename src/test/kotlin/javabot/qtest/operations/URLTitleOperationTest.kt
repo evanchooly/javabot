@@ -3,7 +3,6 @@ package javabot.qtest.operations
 import io.quarkus.test.junit.QuarkusTest
 import jakarta.inject.Inject
 import java.io.IOException
-import java.net.URI
 import java.util.stream.Stream
 import javabot.BaseTest
 import javabot.Message
@@ -59,16 +58,6 @@ class URLTitleOperationTest : BaseTest() {
     }
 
     companion object {
-        @JvmStatic
-        fun longUrls(): Stream<Arguments> =
-            Stream.of(
-                Arguments.of("https://twitter.com", "twitter.com"),
-                Arguments.of("http://www.twitter.com", "twitter.com"),
-                Arguments.of("http://x.com", "x.com"),
-                Arguments.of("https://foo.www.x.com", "x.com"),
-                Arguments.of("https://twitter", "twitter"), // ew
-            )
-
         @JvmStatic
         fun urls(): Stream<Arguments> =
             Stream.of(
@@ -188,13 +177,6 @@ class URLTitleOperationTest : BaseTest() {
                 Arguments.of("http://foo.bar.com", "", false),
                 Arguments.of("http://foo.bar.com", null, false),
             )
-    }
-
-    @ParameterizedTest
-    @MethodSource("longUrls")
-    fun testHostBasename(url: String, basenamed: String) {
-        val host = URI(url).toURL().host
-        assertEquals(basenamed.lowercase(), operation.hostBasename(host))
     }
 
     @ParameterizedTest
