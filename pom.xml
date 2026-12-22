@@ -362,7 +362,7 @@
     </dependencies>
 
     <properties>
-        <quarkus.version>3.38.3</quarkus.version>
+        <quarkus.version>4.0.2.1</quarkus.version>
         <jackson.version>2.23.1</jackson.version>
         <jsoup.version>1.24.1</jsoup.version>
         <kotlin.version>2.5.0</kotlin.version>
