@@ -12,27 +12,35 @@ enum class JavadocType {
 
     companion object {
         fun forVersion(version: String): JavadocType {
-            return valueOf("JAVA${version}")
+            return find(version)
+                ?: throw IllegalArgumentException("unknown JDK version for javadoc:  $version")
+        }
+
+        /** The style of the links in javadoc from this JDK, such as 1.8.0_292, 11.0.2 or 21. */
+        private fun find(jdkVersion: String?): JavadocType? {
+            val number = jdkVersion?.removePrefix("1.")?.takeWhile { it.isDigit() }?.toIntOrNull()
+            return when (number) {
+                null -> null
+                in 0..6 -> JAVA6
+                7 -> JAVA7
+                8,
+                9 -> JAVA8
+                in 10..16 -> JAVA11
+                else -> JAVA17
+            }
         }
 
         fun discover(root: File): JavadocType {
             val manFile = File(root, "META-INF/MANIFEST.MF")
             if (manFile.exists()) {
                 val manifest = Manifest()
-                manifest.read(manFile.inputStream())
-                val jdkVersion =
-                    manifest.mainAttributes.getValue("Build-Jdk")
-                        ?: manifest.mainAttributes.getValue("Build-Jdk-Spec")
-                return when {
-                    jdkVersion.startsWith("1.6") -> JAVA6
-                    jdkVersion.startsWith("1.7") -> JAVA7
-                    jdkVersion.startsWith("1.8") -> JAVA8
-                    jdkVersion.startsWith("11") -> JAVA11
-                    jdkVersion.startsWith("17") -> JAVA17
-                    else ->
-                        throw IllegalArgumentException(
-                            "unknown JDK version for javadoc:  $jdkVersion"
-                        )
+                manFile.inputStream().use { manifest.read(it) }
+                val attributes = manifest.mainAttributes
+                val type =
+                    find(attributes.getValue("Build-Jdk"))
+                        ?: find(attributes.getValue("Build-Jdk-Spec"))
+                if (type != null) {
+                    return type
                 }
             }
             return when {

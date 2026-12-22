@@ -129,8 +129,9 @@ class JavadocClassVisitor(
 
             val urlFragment =
                 when (type) {
-                    JAVA6 -> TODO()
-                    JAVA7 -> "#${name}${longArgs.joinToString("-", prefix = "-", postfix = "-")}"
+                    // these have a space after the comma, which would end the link in a chat
+                    JAVA6,
+                    JAVA7 -> "#${name}${longArgs.joinToString(",%20", prefix = "(", postfix = ")")}"
                     JAVA8 -> "#${name}${longArgs.joinToString("-", prefix = "-", postfix = "-")}"
                     JAVA11 -> "#${name}${longArgs.joinToString(",", prefix = "(", postfix = ")")}"
                     JAVA17 -> "#${name}${longArgs.joinToString(",", prefix = "(", postfix = ")")}"
