@@ -180,6 +180,14 @@ class LinksOperationTest : BaseTest() {
         response = operation.handleMessage(message("~list unapproved a3"))
 
         assertEquals(5, response.size)
+
+        response = operation.handleMessage(message("~list unapproved 1000"))
+
+        assertEquals(10, response.size)
+
+        response = operation.handleMessage(message("~list unapproved -1"))
+
+        assertEquals(1, response.size)
     }
 
     @Test

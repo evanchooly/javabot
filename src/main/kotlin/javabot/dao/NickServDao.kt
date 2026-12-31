@@ -74,15 +74,19 @@ open class NickServDao @Inject constructor(ds: Datastore) :
             .first()
     }
 
+    // process() saves nicks in lowercase
     fun updateNick(oldNick: String, newNick: String): NickServInfo? {
+        val nick = newNick.lowercase(Locale.getDefault())
         ds.find(NickServInfo::class.java)
-            .filter(eq("nick", oldNick))
-            .update(UpdateOptions().multi(false), set("nick", newNick))
+            .filter(eq("nick", oldNick.lowercase(Locale.getDefault())))
+            .update(UpdateOptions().multi(false), set("nick", nick))
 
-        return ds.find(NickServInfo::class.java).filter(eq("nick", newNick)).first()
+        return ds.find(NickServInfo::class.java).filter(eq("nick", nick)).first()
     }
 
     fun unregister(user: JavabotUser) {
-        ds.find(NickServInfo::class.java).filter(eq("nick", user.nick)).delete()
+        ds.find(NickServInfo::class.java)
+            .filter(eq("nick", user.nick.lowercase(Locale.getDefault())))
+            .delete()
     }
 }

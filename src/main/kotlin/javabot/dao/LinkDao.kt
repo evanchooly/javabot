@@ -92,7 +92,7 @@ constructor(ds: Datastore, var changeDao: ChangeDao, var configDao: ConfigDao) :
         return buildFindQuery(
                 QueryParam(0, 100, "created", false),
                 Link(approved = true, channel = channel),
-                true,
+                false,
             )
             .toList()
     }

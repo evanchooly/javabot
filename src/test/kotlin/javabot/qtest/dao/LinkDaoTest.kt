@@ -106,7 +106,8 @@ class LinkDaoTest : BaseServiceTest() {
         links = linkDao.approvedLinks("##java")
 
         assertEquals(2, links.size)
-        assertTrue(links[0].updated.isBefore(links[1].updated))
+        // newest first, like the unapproved list
+        assertTrue(links[0].updated.isAfter(links[1].updated))
     }
 
     @Test

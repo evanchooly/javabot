@@ -69,6 +69,9 @@ constructor(
                     } else if (message.isEmpty()) {
                         responses.add(Message(event, Sofia.factoidInvalidValue()))
                     } else {
+                        // shortcut: check-then-save, so two adds of one name at the same moment
+                        // both save; if duplicates show up, merge them and make the upperName
+                        // index unique
                         factoid = factoidDao.getFactoid(key)
                         if (factoid != null) {
                             responses.add(

@@ -15,6 +15,8 @@ import javabot.model.JavabotUser
 import javabot.model.NickServInfo
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotNull
+import org.junit.jupiter.api.Assertions.assertNull
+import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Test
 import org.pircbotx.hooks.events.NoticeEvent
 
@@ -83,21 +85,54 @@ class NickServDaoTest : BaseServiceTest() {
         }
     }
 
-    private fun send(info: NickServInfo) {
-        info.toNickServFormat().forEach { o ->
-            val user = JavabotUser("nickserv")
-            ircAdapter.onNotice(
-                NoticeEvent(
-                    ircBot.get(),
-                    MockUserHostmask(ircBot.get(), user.nick),
-                    MockIrcUser(ircBot.get(), user.nick),
-                    null,
-                    "",
-                    o,
-                    of(),
-                )
-            )
+    @Test
+    fun mixedCaseNicks() {
+        nickServDao.clear()
+        realDao.process(listOf("Information on Cheeser (account chez):", "Last seen  : now"))
+
+        realDao.updateNick("Cheeser", "NewNick")
+        assertEquals("newnick", realDao.find("chez")!!.nick)
+
+        realDao.unregister(JavabotUser("NewNick"))
+        assertNull(realDao.find("chez"))
+    }
+
+    @Test
+    fun badReplyDoesNotBlockTheNext() {
+        nickServDao.clear()
+        assertThrows(Exception::class.java) {
+            notice("Information on broken:")
+            notice("*** End of Info ***")
         }
+        send(
+            getNickServInfo(
+                "account9",
+                "nick9",
+                LocalDateTime.of(2014, Month.MARCH, 1, 16, 30),
+                LocalDateTime.of(2014, Month.MARCH, 1, 16, 30),
+                LocalDateTime.now(),
+            )
+        )
+        assertNotNull(realDao.find("account9"))
+    }
+
+    private fun send(info: NickServInfo) {
+        info.toNickServFormat().forEach { notice(it) }
+    }
+
+    private fun notice(text: String) {
+        val user = JavabotUser("nickserv")
+        ircAdapter.onNotice(
+            NoticeEvent(
+                ircBot.get(),
+                MockUserHostmask(ircBot.get(), user.nick),
+                MockIrcUser(ircBot.get(), user.nick),
+                null,
+                "",
+                text,
+                of(),
+            )
+        )
     }
 
     private fun getNickServInfo(
