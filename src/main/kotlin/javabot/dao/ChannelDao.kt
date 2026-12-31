@@ -8,7 +8,6 @@ import io.quarkus.arc.Unremovable
 import jakarta.inject.Inject
 import jakarta.inject.Singleton
 import java.time.LocalDateTime
-import java.util.ArrayList
 import java.util.Locale
 import javabot.dao.util.QueryParam
 import javabot.model.Channel
@@ -22,11 +21,6 @@ class ChannelDao @Inject constructor(ds: Datastore) : BaseDao<Channel>(ds, Chann
 
     fun delete(name: String) {
         ds.find(Channel::class.java).filter(eq("name", name)).delete()
-    }
-
-    @Suppress("UNCHECKED_CAST")
-    fun configuredChannels(): List<String> {
-        return ds.find(Channel::class.java).iterator().toList().map { it.name }
     }
 
     fun getChannels(): List<Channel> {
@@ -54,18 +48,6 @@ class ChannelDao @Inject constructor(ds: Datastore) : BaseDao<Channel>(ds, Chann
         return ds.find(Channel::class.java)
             .filter(eq("upperName", name.uppercase(Locale.getDefault())))
             .first()
-    }
-
-    fun loggedChannels(): List<String> {
-        val channels =
-            ds.find(Channel::class.java, FindOptions().projection().include("name"))
-                .filter(eq("logged", true))
-                .toList()
-        val names = ArrayList<String>()
-        for (channel in channels) {
-            names.add(channel.name)
-        }
-        return names
     }
 
     fun create(name: String, logged: Boolean?, key: String?): Channel {

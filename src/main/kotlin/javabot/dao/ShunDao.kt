@@ -1,9 +1,10 @@
 package javabot.dao
 
 import dev.morphia.Datastore
-import dev.morphia.DeleteOptions
+import dev.morphia.UpdateOptions
 import dev.morphia.query.filters.Filters.eq
-import dev.morphia.query.filters.Filters.lt
+import dev.morphia.query.filters.Filters.gt
+import dev.morphia.query.updates.UpdateOperators.set
 import jakarta.inject.Inject
 import jakarta.inject.Singleton
 import java.time.LocalDateTime
@@ -17,27 +18,22 @@ class ShunDao @Inject constructor(ds: Datastore) : BaseDao<Shun>(ds, Shun::class
         return getShun(nick) != null
     }
 
-    fun getShun(nick: String): Shun? {
-        expireShuns()
-        return ds.find(Shun::class.java)
-            .filter(eq("upperNick", nick.uppercase(Locale.getDefault())))
-            .first()
-    }
-
-    private fun expireShuns() {
+    // expired shuns stay, one per nick: lookups skip them and addShun replaces them
+    fun getShun(nick: String): Shun? =
         ds.find(Shun::class.java)
-            .filter(lt("expiry", LocalDateTime.now()))
-            .delete(DeleteOptions().multi(true))
-    }
+            .filter(
+                eq("upperNick", nick.uppercase(Locale.getDefault())),
+                gt("expiry", LocalDateTime.now()),
+            )
+            .first()
 
     fun addShun(nick: String, until: LocalDateTime) {
-        var shun = getShun(nick)
-        if (shun == null) {
-            shun = Shun()
-            shun.nick = nick.uppercase(Locale.getDefault())
-            shun.upperNick = shun.nick
-            shun.expiry = until
-            save(shun)
+        if (getShun(nick) == null) {
+            val upper = nick.uppercase(Locale.getDefault())
+            // an upsert: an expired shun may still hold this nick, which is a unique index
+            ds.find(Shun::class.java)
+                .filter(eq("upperNick", upper))
+                .update(UpdateOptions().upsert(true), set("nick", upper), set("expiry", until))
         }
     }
 }

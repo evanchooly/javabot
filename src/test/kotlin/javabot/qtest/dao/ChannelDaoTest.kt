@@ -26,6 +26,6 @@ class ChannelDaoTest : BaseServiceTest() {
 
     @Test
     fun currentChannels() {
-        assertTrue(!channelDao.configuredChannels().isEmpty())
+        assertTrue(!channelDao.getChannels(true).isEmpty())
     }
 }
