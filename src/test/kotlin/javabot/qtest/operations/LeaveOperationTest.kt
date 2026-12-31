@@ -1,6 +1,7 @@
 package javabot.qtest.operations
 
 import com.antwerkz.sofia.Sofia
+import com.google.common.collect.ImmutableList
 import io.quarkus.test.junit.QuarkusTest
 import jakarta.inject.Inject
 import javabot.BaseTest
@@ -12,6 +13,7 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
+import org.pircbotx.hooks.events.ServerResponseEvent
 
 @QuarkusTest
 class LeaveOperationTest : BaseTest() {
@@ -48,6 +50,21 @@ class LeaveOperationTest : BaseTest() {
         bot.leaveForAWhile(TEST_CHANNEL, TEST_USER, 0)
         bot.joinChannels()
         assertEquals("join ${TEST_CHANNEL.name}", sent().last())
+    }
+
+    @Test
+    fun staysAwayWhenBanned() {
+        bot.leaveForAWhile(TEST_CHANNEL, TEST_USER, 0)
+        irc.onServerResponse(
+            ServerResponseEvent(
+                ircBot.get(),
+                474,
+                ":server 474 ${bot.nick} ${TEST_CHANNEL.name} :Cannot join channel (+b)",
+                ImmutableList.of(bot.nick, TEST_CHANNEL.name, "Cannot join channel (+b)"),
+            )
+        )
+        bot.joinChannels()
+        assertEquals("part ${TEST_CHANNEL.name}", sent().last())
     }
 
     @Test
